@@ -5,3 +5,6 @@ engine/ui/
 engine/exiftool-*.zip
 ui/node_modules/
 *.log
+
+# stray local engine builds
+engine/build/

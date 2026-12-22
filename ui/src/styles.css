@@ -424,3 +424,10 @@ h3.group { font-size: 13px; text-transform: uppercase; letter-spacing: .06em; co
 @keyframes spin { to { transform: rotate(360deg); } }
 @media (max-width: 900px) { .card-split { grid-template-columns: 1fr; } }
 @media (prefers-reduced-motion: reduce) { .scr-demo span, .spk-demo i, .batt.charging i, .stress .fan { animation: none; } }
+
+/* Answer buttons: show the picked one (Works / Check / Problem / Not fitted) */
+.btn.on { font-weight: 700; }
+.btn.pass.on { background: var(--green-soft); border-color: #86EFAC; color: var(--green); }
+.btn.check.on { background: var(--amber-soft); border-color: #FCD34D; color: var(--amber); }
+.btn.fail.on { background: var(--red-soft); border-color: #FCA5A5; color: var(--red); }
+.btn.main.on { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }

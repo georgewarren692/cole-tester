@@ -6,6 +6,9 @@ GitHub tags it, makes a Release from its entry here, builds the Windows installe
 
 Version numbers: **fix or small tweak** 1.2.0 → 1.2.1 · **new feature** 1.2.x → 1.3.0 · **big overhaul** 1.x → 2.0.0.
 
+## v1.5.1 · 22 Dec 2026
+- Fixed: the Works / Not working answer buttons on the computer test now light up when you pick one. They were recording the answer but not showing which was chosen.
+
 ## v1.5.0 · 22 Dec 2026
 - The computer test now checks everything, not just the specs. After it reads the processor, memory, storage, drive health, Windows, battery, serial number and crashes, you run animated hands-on tests for the screen (full-screen colour), keyboard (every key lights up), trackpad, speakers, webcam, microphone, charging, a fan/heat stress test, and guided checks for the ports, Wi-Fi, Bluetooth and condition. It all goes into one report.
 
