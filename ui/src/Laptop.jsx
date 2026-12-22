@@ -1,15 +1,22 @@
-// Check this computer: run on a laptop being tested, or on the testing computer itself.
+// Check this computer: the spec read, then a full hands-on test of every part, into one report.
+import { useState } from 'react'
 import Diagnostic from './Diagnostic.jsx'
+import LaptopChecks from './LaptopChecks.jsx'
 import { act } from './api.js'
 
 export default function Laptop({ state }) {
   const me = state?.laptop
+  const [rows, setRows] = useState([])
   return (
     <div className="stack">
-      {me ? <Diagnostic key={me.state === 'reading' ? 'r' : 'd'} d={me} /> : (
+      {me ? (
+        <Diagnostic key={me.state === 'reading' ? 'r' : 'd'} d={me} extra={me.state === 'ready' ? rows : []}>
+          <LaptopChecks onRows={setRows} />
+        </Diagnostic>
+      ) : (
         <section className="card">
           <h2>Check this computer</h2>
-          <p className="muted">Reads its processor, memory, storage, Windows version, battery, drive health, missing drivers and crashes. It only reads, and changes nothing.</p>
+          <p className="muted">First it reads the processor, memory, storage, Windows version, battery, drive health, serial number and crashes. Then you test the screen, keyboard, trackpad, speakers, webcam, ports and more — it all goes in one report.</p>
           <p className="muted">To check a laptop you're buying, run COLE Tester on that laptop.</p>
         </section>
       )}

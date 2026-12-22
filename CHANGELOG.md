@@ -6,6 +6,9 @@ GitHub tags it, makes a Release from its entry here, builds the Windows installe
 
 Version numbers: **fix or small tweak** 1.2.0 → 1.2.1 · **new feature** 1.2.x → 1.3.0 · **big overhaul** 1.x → 2.0.0.
 
+## v1.5.0 · 22 Dec 2026
+- The computer test now checks everything, not just the specs. After it reads the processor, memory, storage, drive health, Windows, battery, serial number and crashes, you run animated hands-on tests for the screen (full-screen colour), keyboard (every key lights up), trackpad, speakers, webcam, microphone, charging, a fan/heat stress test, and guided checks for the ports, Wi-Fi, Bluetooth and condition. It all goes into one report.
+
 ## v1.4.1 · 22 Dec 2026
 - Removed the IMEI typing box and the Android battery-health box. Battery health still shows on the side, and Samsung phones that report it over the cable still read it automatically.
 
