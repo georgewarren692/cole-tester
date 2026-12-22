@@ -208,3 +208,9 @@ func TestPhoneName(t *testing.T) {
 		}
 	}
 }
+
+func TestKinectModel(t *testing.T) {
+	if kinectModel([]kinectPart{{Name: "Kinect V2 Video Sensor"}}) != "Kinect for Xbox One" || kinectModel([]kinectPart{{Name: "Kinect for Windows Camera"}}) != "Kinect for Xbox 360" || kinectModel(nil) != "" {
+		t.Fatal("model")
+	}
+}

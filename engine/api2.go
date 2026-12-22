@@ -148,6 +148,8 @@ func addAPI(m *http.ServeMux, post func(string, func(*http.Request) (any, error)
 		return deadPixels(photo)
 	})
 
+	get("/api/kinect", func(*http.Request) any { return kinect() })
+
 	get("/api/history", func(*http.Request) any { return history(500) })
 	post("/api/history", func(r *http.Request) (any, error) {
 		var s Saved

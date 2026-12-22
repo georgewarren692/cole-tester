@@ -10,6 +10,10 @@ import Drives from './Drives.jsx'
 import Midi from './Midi.jsx'
 import Webcam from './Webcam.jsx'
 import History from './History.jsx'
+import Instruments from './Instruments.jsx'
+import Wii from './Wii.jsx'
+import Kinect from './Kinect.jsx'
+import { Buzz, Move, Portals } from './Toys.jsx'
 import { StaffContext } from './Staff.jsx'
 import { byId } from './tests.js'
 import { get, getState, post, TESTER } from './api.js'
@@ -43,6 +47,13 @@ export default function App() {
   else if (test?.id === 'drives') body = <Drives />
   else if (test?.id === 'midi') body = <Midi />
   else if (test?.id === 'webcam') body = <Webcam />
+  else if (test?.id === 'instruments') body = <Instruments start="guitar" />
+  else if (test?.id === 'mats') body = <Instruments start="mat" />
+  else if (test?.id === 'wii') body = <Wii />
+  else if (test?.id === 'kinect') body = <Kinect />
+  else if (test?.id === 'portals') body = <Portals />
+  else if (test?.id === 'buzz') body = <Buzz />
+  else if (test?.id === 'move') body = <Move />
   else if (test?.suite) body = <SuiteTest test={test} />
   else if (test?.id === 'laptops') body = <Laptop state={state} />
   else if (test) body = <Devices test={test} state={state} />
@@ -78,7 +89,7 @@ export default function App() {
             <h1>{test.name}</h1>
           </div>
         )}
-        {body}
+        <div key={page.name + (page.id || '')} className="page-in">{body}</div>
       </main>
     </div>
     </StaffContext.Provider>

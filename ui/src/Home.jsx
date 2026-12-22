@@ -1,7 +1,7 @@
 // Home: what's plugged in now, and every test.
 import { useEffect, useState } from 'react'
 import Icon from './Icon.jsx'
-import { TESTS } from './tests.js'
+import { GROUPS, TESTS } from './tests.js'
 
 // Controllers only show once a button has been pressed, so the browser knows someone is there.
 function useControllers() {
@@ -58,18 +58,21 @@ export default function Home({ state, open }) {
         </div>
       </section>
 
-      <section>
-        <h2>What are you testing?</h2>
-        <div className="grid">
-          {TESTS.map((t) => (
-            <button key={t.id} className="tile" onClick={() => open(t.id)}>
-              <span className={'chip ' + t.tone}><Icon name={t.icon} /></span>
-              <b>{t.name}</b>
-              <small className="muted">{t.tip}</small>
-            </button>
-          ))}
-        </div>
-      </section>
+      <h2 className="what">What are you testing?</h2>
+      {GROUPS.map((g, gi) => (
+        <section key={g}>
+          <h3 className="group">{g}</h3>
+          <div className="grid">
+            {TESTS.filter((t) => t.group === gi).map((t, i) => (
+              <button key={t.id} className="tile" style={{ '--i': i }} onClick={() => open(t.id)}>
+                <span className={'chip ' + t.tone}><Icon name={t.icon} /></span>
+                <b>{t.name}</b>
+                <small className="muted">{t.tip}</small>
+              </button>
+            ))}
+          </div>
+        </section>
+      ))}
     </div>
   )
 }

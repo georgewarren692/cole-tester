@@ -73,9 +73,16 @@ function openOutside(url) {
 
 // Microphones and webcams (for headset and webcam tests) are allowed for the engine's pages only.
 function permissions() {
-  const allowed = new Set(['media', 'midi', 'clipboard-sanitized-write', 'clipboard-read'])
+  const allowed = new Set(['media', 'midi', 'hid', 'clipboard-sanitized-write', 'clipboard-read'])
   session.defaultSession.setPermissionRequestHandler((wc, perm, done, details) => done(allowed.has(perm) && (details.requestingUrl || '').startsWith(origin + '/')))
   session.defaultSession.setPermissionCheckHandler((wc, perm, requestingOrigin) => allowed.has(perm) && requestingOrigin === origin)
+  // USB and Bluetooth game devices (Wii Remotes, portals, buzzers, Move). The screen only ever asks for the makers
+  // it tests, so the first match is the one: there's no chooser to show staff.
+  session.defaultSession.on('select-hid-device', (event, details, pick) => {
+    event.preventDefault()
+    pick(details.frame && !details.frame.url.startsWith(origin + '/') ? undefined : details.deviceList[0]?.deviceId)
+  })
+  session.defaultSession.setDevicePermissionHandler((d) => d.deviceType === 'hid' && d.origin === origin)
 }
 
 // ── Starting with Windows ── asked for from Settings ──

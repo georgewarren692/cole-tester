@@ -26,7 +26,7 @@ export default function Settings({ state }) {
       <section className="card">
         <h2>Staff</h2>
         <p className="muted">Names to pick from at the bottom of the menu. Each saved test and report shows who tested it.</p>
-        <div className="chips">{settings.staff.map((n) => <span key={n} className="chip">{n}<button aria-label={'Remove ' + n} onClick={() => remove(n)}>×</button></span>)}</div>
+        <div className="chips">{settings.staff.map((n) => <span key={n} className="name-chip">{n}<button aria-label={'Remove ' + n} onClick={() => remove(n)}>×</button></span>)}</div>
         <form className="actions" onSubmit={add}>
           <input className="search" value={name} onChange={(e) => setName(e.target.value)} placeholder="Add a name" maxLength={40} aria-label="Staff name" />
           <button className="btn" type="submit">Add</button>

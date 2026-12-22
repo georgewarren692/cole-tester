@@ -28,6 +28,10 @@ func TestServe(t *testing.T) {
 		wear, hrs, zero := 12.0, 340.0, 0.0
 		return []driveInfo{{Letter: "E", Disk: "SanDisk Ultra Fit", Bus: "USB", Media: "SSD", Health: "Healthy", Size: 64e9, Free: 60e9, DiskSize: 64e9, Wear: &wear, Hours: &hrs, ReadErrors: &zero, WriteErrors: &zero}}, nil
 	}
+	listKinect = func() ([]kinectPart, error) {
+		return []kinectPart{{Name: "Kinect V2 Video Sensor", Status: "OK", Class: "Camera"}, {Name: "WDF KinectSensor Interface 0", Status: "OK", Class: "KinectSensor"},
+			{Name: "Xbox NUI Sensor", Status: "Error", Problem: "CM_PROB_FAILED_START", Class: "USB"}, {Name: "Microphone Array (Xbox NUI Sensor)", Status: "OK", Class: "AudioEndpoint"}}, nil
+	}
 	driveRoot = func(string) (string, error) { return stick, nil }
 	if lanIP() == "" {
 		findLAN = func() string { return "127.0.0.1" }

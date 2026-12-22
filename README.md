@@ -1,7 +1,9 @@
 # COLE Tester
 
 Diagnostics for items coming into New & Used Trading Ltd: phones, tablets, cameras, controllers, wheels,
-keyboards, mice, headphones, laptops, drives and memory cards, MIDI keyboards and webcams. Finished tests are
+keyboards, mice, headphones, laptops, drives and memory cards, MIDI keyboards, webcams, Wii Remotes and Balance
+Boards, Guitar Hero and Rock Band guitars and drums, dance mats, Kinect, PlayStation Move, toy portals (Skylanders,
+Disney Infinity, Lego Dimensions) and Buzz! buzzers. Finished tests are
 saved to a history on that computer, with who tested them, and print as a one-page report. A Windows desktop app, installed on the testing computers.
 
 **Everything stays on the computer it runs on.** Nothing is sent to COLE or anywhere else. The only things it
@@ -26,7 +28,8 @@ moments before (30 minutes), and only accepts the answers to those tests. Window
 firewall the first time: allow it on private networks.
 
 **Drive checks** (`engine/drives.go`) only write their own test files into a drive's free space and always delete
-them afterwards. The Windows drive is never listed. **History and settings** live in
+them afterwards. The Windows drive is never listed. **Game devices over USB and Bluetooth** (`ui/src/wii.js`, `ui/src/toys.js`) use WebHID. The app only allows the
+screens' own address to ask, and each screen only asks for the makers it tests. **History and settings** live in
 `%LOCALAPPDATA%\COLE Tester` (`history.jsonl`, `settings.json`).
 
 ## Building
