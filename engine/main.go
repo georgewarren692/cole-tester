@@ -163,7 +163,7 @@ func state() map[string]any {
 	for _, id := range sortedIDs(devices) {
 		list = append(list, devices[id])
 	}
-	return map[string]any{"version": version, "devices": list, "laptop": laptop, "android": androidTool(), "apple": appleReady(), "running": true, "latest": version}
+	return map[string]any{"version": version, "devices": list, "laptop": laptop, "android": androidTool(), "apple": appleReady(), "running": true, "latest": version, "phoneTests": phoneTests()}
 }
 
 // ── The screens and their questions ── this computer only ──
@@ -226,6 +226,28 @@ func handler() http.Handler {
 	for _, p := range []string{"/api/android", "/android"} {
 		do(p, func() { go getAdb() })
 	}
+	addAPI(m, func(path string, f func(*http.Request) (any, error)) {
+		m.HandleFunc("POST "+path, func(w http.ResponseWriter, r *http.Request) {
+			if r.Header.Get("X-Token") != token {
+				http.Error(w, "no", http.StatusForbidden)
+				return
+			}
+			out, err := f(r)
+			w.Header().Set("Content-Type", "application/json")
+			if err != nil {
+				w.WriteHeader(http.StatusBadRequest)
+				json.NewEncoder(w).Encode(map[string]string{"error": err.Error()})
+				return
+			}
+			json.NewEncoder(w).Encode(out)
+		})
+	}, func(path string, f func(*http.Request) any) {
+		m.HandleFunc("GET "+path, func(w http.ResponseWriter, r *http.Request) {
+			w.Header().Set("Cache-Control", "no-store")
+			w.Header().Set("Content-Type", "application/json")
+			json.NewEncoder(w).Encode(f(r))
+		})
+	})
 	// Only this computer, asking for this address by name: no website can get in through it.
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.Host != address {

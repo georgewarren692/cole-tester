@@ -106,7 +106,7 @@ func readPhoto(d Device, photo string) Device {
 	ctx, stop := context.WithTimeout(context.Background(), time.Minute)
 	defer stop()
 	out, _ := hidden(ctx, exe[0], append(exe[1:], "-j", "-charset", "filename=utf8", "-Make", "-Model", "-ShutterCount", "-MechanicalShutterCount",
-		"-ImageCount", "-SerialNumber", "-InternalSerialNumber", "-DateTimeOriginal", photo)...).Output()
+		"-ImageCount", "-LensModel", "-LensID", "-FirmwareVersion", "-Software", "-SerialNumber", "-InternalSerialNumber", "-DateTimeOriginal", photo)...).Output()
 	var list []map[string]any
 	if json.Unmarshal(out, &list) != nil || len(list) == 0 {
 		d.State, d.Note = "error", "Couldn't read the newest photo. Take another one and press Check again."
@@ -156,6 +156,16 @@ func cameraDevice(d Device, tag map[string]any, file string) Device {
 	default:
 		d.add("Shutter count", "Not in this photo. Take a new photo with the camera, saved as a normal JPEG", "check")
 	}
+	lens := get("LensModel")
+	if l := get("LensID"); l != "" && !strings.Contains(l, "Unknown") && len(l) > len(lens) {
+		lens = l
+	}
+	d.add("Lens", lens, "")
+	firmware := get("FirmwareVersion")
+	if firmware == "" {
+		firmware = get("Software")
+	}
+	d.add("Firmware", firmware, "")
 	d.add("Photo taken", niceExifDate(get("DateTimeOriginal"))+" ("+file+")", "")
 	serial := get("SerialNumber")
 	d.add("Serial number", serial, "")

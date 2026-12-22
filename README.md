@@ -1,7 +1,8 @@
 # COLE Tester
 
 Diagnostics for items coming into New & Used Trading Ltd: phones, tablets, cameras, controllers, wheels,
-keyboards, mice, headphones and laptops. A Windows desktop app, installed on the testing computers.
+keyboards, mice, headphones, laptops, drives and memory cards, MIDI keyboards and webcams. Finished tests are
+saved to a history on that computer, with who tested them, and print as a one-page report. A Windows desktop app, installed on the testing computers.
 
 **Everything stays on the computer it runs on.** Nothing is sent to COLE or anywhere else. The only things it
 fetches are Google's Android tool (once, when someone presses the button) and nothing else.
@@ -17,6 +18,16 @@ fetches are Google's Android tool (once, when someone presses the button) and no
 
 The shell gives the engine a random token; anything that changes something (`POST /api/...`) must carry it, and the
 engine only answers requests addressed to `127.0.0.1:<its port>`, so websites can't reach it.
+
+**Phone tests over Wi-Fi** (`engine/phonelink.go`, `engine/phone.html`) are the one exception: so a phone can test
+its own screen, speakers, microphone and cameras, the engine opens a second, secure address on port 5078 of the
+local network, with its own certificate. It serves only the phone test page, only for an unguessable code made
+moments before (30 minutes), and only accepts the answers to those tests. Windows asks to allow it through the
+firewall the first time: allow it on private networks.
+
+**Drive checks** (`engine/drives.go`) only write their own test files into a drive's free space and always delete
+them afterwards. The Windows drive is never listed. **History and settings** live in
+`%LOCALAPPDATA%\COLE Tester` (`history.jsonl`, `settings.json`).
 
 ## Building
 

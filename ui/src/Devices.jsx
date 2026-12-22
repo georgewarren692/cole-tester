@@ -2,15 +2,31 @@
 import { useState } from 'react'
 import Icon from './Icon.jsx'
 import Diagnostic from './Diagnostic.jsx'
+import PhoneChecks, { rowsOf } from './PhoneChecks.jsx'
+import SensorChecks from './SensorChecks.jsx'
+import SaveBar from './SaveBar.jsx'
 import { act } from './api.js'
 
 export default function Devices({ test, state }) {
   const [looking, setLooking] = useState(false)
   const list = (state?.devices || []).filter((d) => d.kind === test.kind)
+  const tests = state?.phoneTests || {}
+  const [sensor, setSensor] = useState({})
+  const [manual, setManual] = useState(false)
   const again = () => { setLooking(true); act('again').finally(() => setTimeout(() => setLooking(false), 4000)) }
   return (
     <div className="stack">
-      {list.map((d) => <Diagnostic key={d.id} d={d} />)}
+      {list.map((d) => test.kind === 'phone' ? (
+        <Diagnostic key={d.id} d={d} extra={rowsOf(tests[d.id])}><PhoneChecks device={d.id} session={tests[d.id]} /></Diagnostic>
+      ) : (
+        <Diagnostic key={d.id} d={d} extra={sensor[d.id] || []}><SensorChecks onRows={(rows) => setSensor((s) => ({ ...s, [d.id]: rows }))} /></Diagnostic>
+      ))}
+      {test.kind === 'phone' && (manual || tests.manual) && (
+        <>
+          <PhoneChecks device="manual" session={tests.manual} />
+          {rowsOf(tests.manual).length > 0 && <SaveBar kind="phone" name={tests.manual?.phone || 'Phone'} rows={rowsOf(tests.manual)} />}
+        </>
+      )}
       <section className="card">
         <h2>{list.length ? 'Plug in another' : test.kind === 'camera' ? 'No camera found yet' : 'No phone found yet'}</h2>
         {test.kind === 'camera' ? (
@@ -41,6 +57,7 @@ export default function Devices({ test, state }) {
           </div>
         )}
         <div className="actions">
+          {test.kind === 'phone' && !manual && !tests.manual && <button className="btn" onClick={() => setManual(true)}><Icon name="qr" size={16} />Test a phone without a cable</button>}
           <button className="btn" onClick={again} disabled={looking}><Icon name="refresh" size={16} />{looking ? 'Looking again…' : 'Check again'}</button>
         </div>
         {test.kind === 'phone' && <p className="muted small">COLE Tester can't tell whether a phone is stolen, blacklisted or on finance. Check that separately.</p>}

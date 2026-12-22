@@ -185,3 +185,13 @@ func startCopy(exe string, args ...string) error {
 	c.SysProcAttr = &syscall.SysProcAttr{CreationFlags: 0x00000008 | 0x00000200}
 	return c.Start()
 }
+
+// freeSpace is how many bytes can still be written to the drive holding path.
+func freeSpace(path string) (uint64, error) {
+	var free uint64
+	r, _, err := kernel32.NewProc("GetDiskFreeSpaceExW").Call(uintptr(unsafe.Pointer(utf16(path))), uintptr(unsafe.Pointer(&free)), 0, 0)
+	if r == 0 {
+		return 0, err
+	}
+	return free, nil
+}

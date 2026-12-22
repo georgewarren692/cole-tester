@@ -1,6 +1,10 @@
 // COLE Tester's desktop shell. It starts the engine (a Go program that reads what's plugged in), shows the screens
 // the engine serves, and stops the engine when the window closes. Everything stays on this computer.
 const { app, BrowserWindow, ipcMain, dialog, session, shell } = require('electron')
+
+// No background calls to Google: Chromium's component updates and other phoning home are switched off.
+app.commandLine.appendSwitch('disable-component-update')
+app.commandLine.appendSwitch('disable-background-networking')
 const { spawn } = require('node:child_process')
 const crypto = require('node:crypto')
 const path = require('node:path')
@@ -69,7 +73,7 @@ function openOutside(url) {
 
 // Microphones and webcams (for headset and webcam tests) are allowed for the engine's pages only.
 function permissions() {
-  const allowed = new Set(['media', 'clipboard-sanitized-write', 'clipboard-read'])
+  const allowed = new Set(['media', 'midi', 'clipboard-sanitized-write', 'clipboard-read'])
   session.defaultSession.setPermissionRequestHandler((wc, perm, done, details) => done(allowed.has(perm) && (details.requestingUrl || '').startsWith(origin + '/')))
   session.defaultSession.setPermissionCheckHandler((wc, perm, requestingOrigin) => allowed.has(perm) && requestingOrigin === origin)
 }

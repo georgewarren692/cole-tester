@@ -9,6 +9,7 @@ import (
 	"errors"
 	"os/exec"
 	"path/filepath"
+	"syscall"
 	"time"
 )
 
@@ -34,3 +35,12 @@ func usbDevices() []string { return nil } // cameras by cable: Windows only
 func startWithWindows(string) error     { return errors.New("only on Windows") }
 func startCopy(string, ...string) error { return errors.New("only on Windows") }
 func trayIcon(func())                   {}
+
+// freeSpace is how many bytes can still be written to the drive holding path.
+func freeSpace(path string) (uint64, error) {
+	var s syscall.Statfs_t
+	if err := syscall.Statfs(path, &s); err != nil {
+		return 0, err
+	}
+	return s.Bavail * uint64(s.Bsize), nil
+}

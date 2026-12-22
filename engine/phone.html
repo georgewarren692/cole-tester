@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="color-scheme" content="light">
+<title>COLE Tester · phone checks</title>
+<!-- COLE Tester: the test page a phone opens by scanning the QR code on the testing computer (engine/phonelink.go).
+     Each answer goes back to the testing computer as it's given. Nothing on the phone is changed or kept. -->
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%}
+body{font:17px/1.45 -apple-system,"Segoe UI",Roboto,system-ui,sans-serif;color:#101828;background:#F4F5F7;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+main{max-width:560px;margin:0 auto;padding:18px 18px 28px;min-height:100%;display:flex;flex-direction:column;gap:14px}
+.top{display:flex;align-items:center;gap:10px;font-size:14px;color:#5B6474}
+.logo{width:28px;height:28px;border-radius:8px;background:#F5C518;display:grid;place-items:center;font-weight:800;color:#1C1200}
+.bar{flex:1;height:6px;border-radius:9px;background:#E4E7EC;overflow:hidden}.bar i{display:block;height:100%;background:#F5C518;transition:width .3s}
+h1{font-size:26px;margin:6px 0 0;letter-spacing:-.01em}p{margin:0}.muted{color:#5B6474}
+.card{background:#fff;border:1px solid #E4E7EC;border-radius:18px;padding:18px}
+.answers{display:flex;flex-direction:column;gap:10px;margin-top:auto}
+button{font:inherit;font-weight:650;border-radius:14px;border:1px solid #D0D5DD;background:#fff;color:#101828;min-height:54px;padding:0 18px;width:100%}
+button.main{background:#F5C518;border-color:#F5C518;color:#1C1200}button.good{background:#DCFCE7;border-color:#86EFAC;color:#15803D}
+button.bad{background:#FEE2E2;border-color:#FCA5A5;color:#B91C1C}button.meh{background:#FEF3C7;border-color:#FCD34D;color:#92400E}
+button:disabled{opacity:.5}
+.full{position:fixed;inset:0;z-index:5;touch-action:none}
+.grid{position:fixed;inset:0;display:grid;z-index:5;touch-action:none;background:#fff}
+.grid span{border:1px solid #EEF0F3}.grid span.on{background:#4ADE80;border-color:#22C55E}
+.float{position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:6;background:rgba(16,24,40,.85);color:#fff;padding:10px 16px;border-radius:999px;font-size:15px;pointer-events:auto;white-space:nowrap}
+.float button{min-height:38px;width:auto;margin-left:8px;padding:0 14px;font-size:14px}
+.big{font-size:56px;font-weight:800;text-align:center;letter-spacing:-.02em}
+.meter{height:16px;border-radius:9px;background:#EEF0F3;overflow:hidden}.meter i{display:block;height:100%;width:0;background:linear-gradient(90deg,#4ADE80,#F5C518,#EF4444)}
+video{width:100%;border-radius:14px;background:#000;max-height:46vh;object-fit:cover}
+ol{margin:8px 0 0;padding-left:22px}li{margin-bottom:6px}
+.tilt{width:120px;height:120px;margin:10px auto;border-radius:24px;background:#F5C518;transition:transform .08s}
+</style>
+</head>
+<body>
+<main id="app"><p class="muted">Loading…</p></main>
+<script>
+"use strict";
+var CODE = location.pathname.split("/")[2], app = document.getElementById("app"), at = 0, stopper = null;
+function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return "&#" + c.charCodeAt(0) + ";"; }); }
+function send(id, label, value, mark) {
+  return fetch(location.pathname + "/check", {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({id:id, label:label, value:value, mark:mark || ""})}).catch(function () {});
+}
+var secure = window.isSecureContext && !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia);
+var iOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+
+/* Each step: what to show, and the answers that give a result. */
+var STEPS = [
+  {id:"start", draw:function () {
+    page("Phone checks", "<p>These checks test the screen, touch, speakers, microphone, cameras and buttons. Each answer goes straight to the testing computer.</p><p class='muted' style='margin-top:10px'>Turn the volume up, and keep the screen unlocked.</p>",
+      "<button class='main' onclick='next()'>Start</button>");
+  }},
+  {id:"screen", label:"Screen", draw:function () {
+    var colours = ["#FF0000","#00FF00","#0000FF","#FFFFFF","#000000","#808080"], i = 0;
+    app.insertAdjacentHTML("beforeend", "<div class='full' id='full'></div><div class='float' id='hint'>Tap to change colour · look for dots, lines or marks</div>");
+    var f = document.getElementById("full");
+    function paint() { f.style.background = colours[i]; }
+    paint();
+    f.onclick = function () {
+      i++;
+      if (i < colours.length) return paint();
+      ask("Screen", "Did you see any dead dots, lines, marks, or a faint image burned in?", [["No, it's clear","pass","Clear on every colour"],["Slight marks","check","Slight marks"],["Yes, clear faults","fail","Dead dots, lines or burn-in"]]);
+    };
+  }},
+  {id:"touch", label:"Touchscreen", draw:function () {
+    var cols = 6, rows = Math.round(cols * innerHeight / innerWidth), total = cols * rows, left = total;
+    var h = "<div class='grid' id='g' style='grid-template-columns:repeat(" + cols + ",1fr);grid-template-rows:repeat(" + rows + ",1fr)'>";
+    for (var k = 0; k < total; k++) h += "<span></span>";
+    app.insertAdjacentHTML("beforeend", h + "</div><div class='float' id='hint'><span id='left'>" + total + "</span> squares left <button onclick='touchStuck()'>Some won't fill</button></div>");
+    var g = document.getElementById("g");
+    function hit(x, y) {
+      var c = Math.floor(x / innerWidth * cols), r = Math.floor(y / innerHeight * rows), el = g.children[r * cols + c];
+      if (el && !el.classList.contains("on")) { el.classList.add("on"); left--; document.getElementById("left").textContent = left;
+        if (!left) { send("touch", "Touchscreen", "Every area responds", "pass"); setTimeout(next, 300); } }
+    }
+    g.addEventListener("touchmove", function (e) { e.preventDefault(); for (var t of e.touches) hit(t.clientX, t.clientY); }, {passive:false});
+    g.addEventListener("touchstart", function (e) { for (var t of e.touches) hit(t.clientX, t.clientY); });
+    g.addEventListener("mousemove", function (e) { if (e.buttons) hit(e.clientX, e.clientY); });
+    window.touchStuck = function () {
+      send("touch", "Touchscreen", left + " of " + total + " areas didn't respond", "fail"); next();
+    };
+  }},
+  {id:"multi", label:"Multi-touch", draw:function () {
+    var most = 0;
+    page("Multi-touch", "<p>Put <b>three or more fingers</b> on the screen at once.</p><div class='big' id='n'>0</div><p class='muted' style='text-align:center'>fingers seen</p>",
+      "<button onclick='multiFail()'>It won't count more than one</button>");
+    document.body.ontouchstart = function (e) {
+      most = Math.max(most, e.touches.length); document.getElementById("n").textContent = e.touches.length;
+      if (most >= 3) { document.body.ontouchstart = null; send("multi", "Multi-touch", most + " fingers at once", "pass"); setTimeout(next, 500); }
+    };
+    window.multiFail = function () { document.body.ontouchstart = null; send("multi", "Multi-touch", "Only " + (most || 1) + " finger at a time", "fail"); next(); };
+  }},
+  {id:"speaker", label:"Loudspeaker", draw:function () {
+    page("Loudspeaker", "<p>Press play and listen. You should hear a clear rising tone from the bottom speaker.</p>", "<button class='main' onclick='tone()'>Play</button>" +
+      answers("Loudspeaker", [["Clear","pass","Clear"],["Quiet or crackly","check","Quiet or crackly"],["Nothing","fail","No sound"]]));
+    window.tone = function () {
+      try {
+        var a = new (window.AudioContext || window.webkitAudioContext)(), o = a.createOscillator(), g = a.createGain(), t = a.currentTime;
+        o.frequency.setValueAtTime(300, t); o.frequency.exponentialRampToValueAtTime(2400, t + 2.5);
+        g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.5, t + 0.1); g.gain.setValueAtTime(0.5, t + 2.4); g.gain.exponentialRampToValueAtTime(0.0001, t + 2.6);
+        o.connect(g); g.connect(a.destination); o.start(t); o.stop(t + 2.7);
+      } catch (e) {}
+    };
+  }},
+  {id:"mic", label:"Microphone", draw:function () {
+    if (!secure) return skip("mic", "Microphone", "Not tested: the page isn't trusted, so the phone won't share the microphone", "check");
+    page("Microphone", "<p>Press record and say something for 3 seconds. Then listen back.</p><div class='meter' style='margin-top:14px'><i id='lvl'></i></div><audio id='back' controls style='width:100%;margin-top:12px' hidden></audio>",
+      "<button class='main' id='rec' onclick='record()'>Record 3 seconds</button>" + answers("Microphone", [["I heard myself clearly","pass","Records clearly"],["Quiet or crackly","check","Quiet or crackly"],["Nothing recorded","fail","Records nothing"]]));
+    window.record = function () {
+      var b = document.getElementById("rec"); b.disabled = true; b.textContent = "Recording…";
+      navigator.mediaDevices.getUserMedia({audio:true}).then(function (s) {
+        var chunks = [], r = new MediaRecorder(s), a = new (window.AudioContext || window.webkitAudioContext)(), an = a.createAnalyser(), buf = new Uint8Array(256), on = true;
+        a.createMediaStreamSource(s).connect(an);
+        (function meter() { if (!on) return; an.getByteTimeDomainData(buf); var m = 0; for (var v of buf) m = Math.max(m, Math.abs(v - 128)); document.getElementById("lvl").style.width = Math.min(100, m * 1.6) + "%"; requestAnimationFrame(meter); })();
+        r.ondataavailable = function (e) { chunks.push(e.data); };
+        r.onstop = function () { on = false; s.getTracks().forEach(function (t) { t.stop(); }); var el = document.getElementById("back"); el.src = URL.createObjectURL(new Blob(chunks, {type:r.mimeType})); el.hidden = false; el.play().catch(function () {}); b.disabled = false; b.textContent = "Record again"; };
+        r.start(); setTimeout(function () { r.stop(); }, 3000);
+      }, function () { skip("mic", "Microphone", "Not tested: access to the microphone was refused", "check"); });
+    };
+  }},
+  {id:"back", label:"Back camera", draw:function () { camera("back", "Back camera", "environment"); }},
+  {id:"front", label:"Front camera", draw:function () { camera("front", "Front camera", "user"); }},
+  {id:"vibrate", label:"Vibration", draw:function () {
+    if (navigator.vibrate) {
+      page("Vibration", "<p>Press the button and feel for a buzz.</p>", "<button class='main' onclick='navigator.vibrate([400,150,400])'>Buzz</button>" +
+        answers("Vibration", [["I felt it","pass","Works"],["Nothing","fail","Doesn't vibrate"]]));
+    } else {
+      page("Vibration", "<p>iPhones don't let web pages buzz. Flip the <b>silent switch</b> (or press the <b>Action button</b>) and feel for a buzz.</p>",
+        answers("Vibration", [["I felt it","pass","Works"],["Nothing","fail","Doesn't vibrate"]]));
+    }
+  }},
+  {id:"motion", label:"Motion sensors", draw:function () {
+    page("Motion sensors", "<p>Tap start, then tilt the phone left, right, forwards and back.</p><div class='tilt' id='tilt'></div>",
+      "<button class='main' id='go' onclick='motion()'>Start</button><button onclick=\"skip('motion','Motion sensors','The square didn\\'t move','fail')\">The square doesn't move</button>");
+    window.motion = function () {
+      var seen = {lr:false, fb:false};
+      function listen() {
+        window.ondeviceorientation = function (e) {
+          if (e.gamma == null) return;
+          document.getElementById("tilt").style.transform = "rotateY(" + e.gamma + "deg) rotateX(" + (-e.beta + 45) + "deg)";
+          if (Math.abs(e.gamma) > 25) seen.lr = true; if (Math.abs(e.beta - 45) > 25) seen.fb = true;
+          if (seen.lr && seen.fb) { window.ondeviceorientation = null; send("motion", "Motion sensors", "Tilt and rotation respond", "pass"); next(); }
+        };
+      }
+      if (window.DeviceOrientationEvent && DeviceOrientationEvent.requestPermission) DeviceOrientationEvent.requestPermission().then(function (p) { p === "granted" ? listen() : skip("motion", "Motion sensors", "Not tested: access was refused", "check"); }, function () { skip("motion", "Motion sensors", "Not tested: the page isn't trusted", "check"); });
+      else listen();
+      document.getElementById("go").disabled = true;
+    };
+  }},
+  {id:"faceid", label:iOS ? "Face ID or Touch ID" : "Fingerprint or face unlock", draw:function () {
+    var what = iOS ? "Face ID or Touch ID" : "Fingerprint or face unlock";
+    page(what, iOS ? "<ol><li>Open <b>Settings, Face ID &amp; Passcode</b> (or Touch ID &amp; Passcode).</li><li>Tap <b>Set Up an Alternate Appearance</b> or <b>Add a Fingerprint</b>.</li><li>If it starts scanning, it works. Cancel and come back here.</li></ol><p class='muted' style='margin-top:10px'>\"Face ID is not available\" or \"Unable to activate\" means it's faulty.</p>"
+      : "<ol><li>Open <b>Settings, Security</b> (or Biometrics).</li><li>Start adding a fingerprint or face.</li><li>If it starts scanning, it works. Cancel and come back here.</li></ol>",
+      answers(what, [["It works","pass","Works"],["It isn't available or fails","fail","Not available or fails"],["This phone hasn't got one","","Not fitted"]]));
+  }},
+  {id:"buttons", label:"Buttons", draw:function () {
+    page("Buttons", "<p>Press each one and check it works:</p><ol><li><b>Volume up</b> and <b>volume down</b>: the volume changes.</li><li><b>Power / side button</b>: the screen turns off and on.</li>" + (iOS ? "<li><b>Silent switch or Action button</b>.</li>" : "") + "</ol>",
+      answers("Buttons", [["All work","pass","All work"],["One is stiff or loose","check","A button is stiff or loose"],["One doesn't work","fail","A button doesn't work"]]));
+  }},
+  {id:"charging", label:"Charging port", draw:function () {
+    page("Charging port", "<p>Plug in a charger. The charging symbol should appear straight away, and stay on when you gently move the cable.</p>",
+      answers("Charging port", [["Charges, firm","pass","Charges"],["Loose, or cuts in and out","check","Loose or cuts out"],["Won't charge","fail","Won't charge"]]));
+  }},
+  {id:"earpiece", label:"Earpiece and call", draw:function () {
+    page("Earpiece and call", "<p>With a SIM in, call voicemail or the shop phone. Hold it to your ear and check you can hear clearly, and that the screen goes dark near your face.</p>",
+      answers("Earpiece and call", [["Clear, screen goes dark","pass","Clear, and the face sensor works"],["Quiet, or screen stays on","check","Quiet, or the face sensor doesn't work"],["Can't hear or can't call","fail","Can't hear or can't call"],["No SIM to hand","","Not tested"]]));
+  }},
+  {id:"looks", label:"Condition", draw:function () {
+    page("Condition", "<p>Look at the screen, back and edges under a light.</p>",
+      answers("Condition", [["Like new","pass","Like new"],["Light marks","pass","Light marks"],["Scratches or dents","check","Scratches or dents"],["Cracked","fail","Cracked"]]));
+  }},
+  {id:"end", draw:function () {
+    send("done", "", "", "");
+    page("All done", "<p>The answers are on the testing computer. You can close this page.</p>", "");
+  }},
+];
+
+function page(title, body, buttons) {
+  var shown = STEPS.filter(function (s) { return s.label; }), n = shown.indexOf(STEPS[at]) + 1;
+  app.innerHTML = "<div class='top'><span class='logo'>✓</span>" + (n ? "<span>" + n + " of " + shown.length + "</span>" : "<span>COLE Tester</span>") + "<span class='bar'><i style='width:" + (n / shown.length * 100) + "%'></i></span></div>" +
+    "<h1>" + title + "</h1><div class='card'>" + body + "</div><div class='answers'>" + buttons + "</div>";
+}
+// Answer buttons. Each list is kept by its label, so a button only has to say which label and which answer.
+var CHOICES = {};
+function answers(label, list) {
+  CHOICES[label] = list;
+  return list.map(function (a, i) {
+    return "<button class='" + ({pass:"good", check:"meh", fail:"bad"}[a[1]] || "") + "' data-label='" + esc(label) + "' data-i='" + i + "'>" + esc(a[0]) + "</button>";
+  }).join("");
+}
+function ask(label, question, list) { app.innerHTML = ""; page(label, "<p>" + question + "</p>", answers(label, list)); }
+document.addEventListener("click", function (e) {
+  var b = e.target.closest && e.target.closest("button[data-label]");
+  if (!b) return;
+  var a = CHOICES[b.dataset.label][+b.dataset.i];
+  send(STEPS[at].id, b.dataset.label, a[2], a[1]); next();
+});
+function skip(id, label, value, mark) { send(id, label, value, mark); next(); }
+function camera(id, label, facing) {
+  if (!secure) return skip(id, label, "Not tested: the page isn't trusted, so the phone won't share the camera", "check");
+  page(label, "<video id='v' autoplay playsinline muted></video><p class='muted' style='margin-top:10px'>Check the picture is sharp, with no spots, cracks or haze.</p>",
+    "<button id='torch' hidden onclick='torch()'>Flash on</button>" + answers(label, [["Clear picture","pass","Clear"],["Blurry, spots or haze","check","Blurry, spots or haze"],["Black or won't open","fail","Doesn't work"]]));
+  navigator.mediaDevices.getUserMedia({video:{facingMode:{exact:facing}}}).catch(function () { return navigator.mediaDevices.getUserMedia({video:{facingMode:facing}}); }).then(function (s) {
+    stopper = function () { s.getTracks().forEach(function (t) { t.stop(); }); };
+    document.getElementById("v").srcObject = s;
+    var track = s.getVideoTracks()[0], caps = track.getCapabilities ? track.getCapabilities() : {}, on = false;
+    if (caps.torch) { var b = document.getElementById("torch"); b.hidden = false; window.torch = function () { on = !on; track.applyConstraints({advanced:[{torch:on}]}); b.textContent = on ? "Flash off" : "Flash on"; }; }
+  }, function () { skip(id, label, "Not tested: the camera wasn't allowed or wouldn't open", "check"); });
+}
+function next() {
+  if (stopper) { stopper(); stopper = null; }
+  document.body.ontouchstart = null; window.ondeviceorientation = null;
+  at = Math.min(at + 1, STEPS.length - 1); app.innerHTML = ""; STEPS[at].draw(); scrollTo(0, 0);
+}
+STEPS[0].draw();
+</script>
+</body>
+</html>

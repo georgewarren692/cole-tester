@@ -22,6 +22,17 @@ func TestServe(t *testing.T) {
 	os.Stdin = r
 	os.Args = []string{"engine", "-port", "5077"}
 	token, version = "dev", "1.0.0-test"
+	// A pretend USB stick, kept in a temporary folder, and the phone page on this computer when there's no network.
+	stick := t.TempDir()
+	listDrives = func() ([]driveInfo, error) {
+		wear, hrs, zero := 12.0, 340.0, 0.0
+		return []driveInfo{{Letter: "E", Disk: "SanDisk Ultra Fit", Bus: "USB", Media: "SSD", Health: "Healthy", Size: 64e9, Free: 60e9, DiskSize: 64e9, Wear: &wear, Hours: &hrs, ReadErrors: &zero, WriteErrors: &zero}}, nil
+	}
+	driveRoot = func(string) (string, error) { return stick, nil }
+	if lanIP() == "" {
+		findLAN = func() string { return "127.0.0.1" }
+	}
+	os.Setenv("LOCALAPPDATA", t.TempDir())
 	go main()
-	time.Sleep(110 * time.Second)
+	time.Sleep(160 * time.Second)
 }

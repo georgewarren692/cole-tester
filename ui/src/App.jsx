@@ -6,8 +6,13 @@ import Devices from './Devices.jsx'
 import Laptop from './Laptop.jsx'
 import Settings from './Settings.jsx'
 import SuiteTest from './SuiteTest.jsx'
+import Drives from './Drives.jsx'
+import Midi from './Midi.jsx'
+import Webcam from './Webcam.jsx'
+import History from './History.jsx'
+import { StaffContext } from './Staff.jsx'
 import { byId } from './tests.js'
-import { getState, TESTER } from './api.js'
+import { get, getState, post, TESTER } from './api.js'
 
 // useEngine asks the engine what is plugged in every 1.5 seconds.
 function useEngine() {
@@ -26,25 +31,41 @@ function useEngine() {
 export default function App() {
   const [page, setPage] = useState({ name: 'home' })
   const { state, lost } = useEngine()
+  const [settings, setSettings] = useState({ staff: [], current: '' })
+  useEffect(() => { get('settings').then(setSettings, () => {}) }, [])
+  const saveSettings = (s) => post('settings', s).then(setSettings)
   const open = (id) => setPage(id ? { name: 'test', id } : { name: 'home' })
   const test = page.name === 'test' ? byId[page.id] : null
 
   let body
   if (page.name === 'settings') body = <Settings state={state} />
+  else if (page.name === 'history') body = <History />
+  else if (test?.id === 'drives') body = <Drives />
+  else if (test?.id === 'midi') body = <Midi />
+  else if (test?.id === 'webcam') body = <Webcam />
   else if (test?.suite) body = <SuiteTest test={test} />
   else if (test?.id === 'laptops') body = <Laptop state={state} />
   else if (test) body = <Devices test={test} state={state} />
   else body = <Home state={state} open={open} />
 
   return (
+    <StaffContext.Provider value={{ settings, save: saveSettings }}>
     <div className="app">
       <nav className="side" aria-label="Main">
         <div className="brand">
           <span className="logo"><Icon name="check" size={18} stroke={2.6} /></span>
           <span><b>COLE Tester</b><small>Version {TESTER.version}</small></span>
         </div>
-        <button className={'navlink' + (page.name !== 'settings' ? ' on' : '')} onClick={() => open(null)}><Icon name="home" />Home</button>
+        <button className={'navlink' + (page.name === 'home' || page.name === 'test' ? ' on' : '')} onClick={() => open(null)}><Icon name="home" />Home</button>
+        <button className={'navlink' + (page.name === 'history' ? ' on' : '')} onClick={() => setPage({ name: 'history' })}><Icon name="history" />History</button>
         <button className={'navlink' + (page.name === 'settings' ? ' on' : '')} onClick={() => setPage({ name: 'settings' })}><Icon name="settings" />Settings</button>
+        <label className="who">
+          <span className="muted small"><Icon name="user" size={14} /> Testing</span>
+          <select value={settings.current} onChange={(e) => saveSettings({ ...settings, current: e.target.value })} aria-label="Who is testing">
+            <option value="">{settings.staff.length ? 'Pick your name' : 'Add names in Settings'}</option>
+            {settings.staff.map((n) => <option key={n}>{n}</option>)}
+          </select>
+        </label>
         <div className="status" role="status">
           <span className={'dot ' + (lost ? 'bad' : 'ok')} />
           {lost ? 'The engine has stopped. Restart COLE Tester.' : 'Ready'}
@@ -60,5 +81,6 @@ export default function App() {
         {body}
       </main>
     </div>
+    </StaffContext.Provider>
   )
 }

@@ -1,7 +1,7 @@
 {
   "name": "cole-tester",
   "productName": "COLE Tester",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "COLE Tester: diagnostics for items coming into New & Used Trading Ltd",
   "author": "New & Used Trading Ltd",
   "private": true,

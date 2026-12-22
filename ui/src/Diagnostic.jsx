@@ -6,6 +6,8 @@
 import { useEffect, useState } from 'react'
 import Icon from './Icon.jsx'
 import Result from './Result.jsx'
+import SaveBar from './SaveBar.jsx'
+import { verdict } from './api.js'
 
 // The checks each kind goes through, by the label the engine gives each reading.
 const PLAN = {
@@ -49,13 +51,6 @@ function useReveal(total, ready) {
   return shown
 }
 
-// The suggested verdict: any Problem means don't sell, any Check means a note.
-function verdict(rows) {
-  if (rows.some((r) => r.mark === 'fail')) return { tone: 'fail', title: "Don't sell", why: rows.filter((r) => r.mark === 'fail').map((r) => r.label + ': ' + r.value) }
-  if (rows.some((r) => r.mark === 'check')) return { tone: 'check', title: 'Sell with a note', why: rows.filter((r) => r.mark === 'check').map((r) => r.label + ': ' + r.value) }
-  return { tone: 'pass', title: 'Sell', why: ['Nothing wrong found in these checks'] }
-}
-
 // The headline number: battery for phones and laptops, shutter count for cameras.
 function headline(d) {
   const find = (label) => (d.rows || []).find((r) => r.label === label)
@@ -69,12 +64,15 @@ function headline(d) {
 
 const PICTURE = { phone: 'phone', camera: 'camera', laptop: 'laptop' }
 
-export default function Diagnostic({ d }) {
+// extra: readings from other tests (on the phone, sensor photos), added to the verdict, the readings and the report.
+// children: those tests' own panels, shown once the diagnostic is done.
+export default function Diagnostic({ d, extra = [], children }) {
   const ready = d.state === 'ready'
   const checks = checksFor(d)
   const shown = useReveal(checks.length, ready)
   const done = ready && shown >= checks.length
-  const v = verdict(d.rows || [])
+  const all = [...(d.rows || []), ...extra]
+  const v = verdict(all)
   const h = headline(d)
   const progress = !ready ? null : Math.round((Math.min(shown, checks.length) / Math.max(1, checks.length)) * 100)
 
@@ -148,7 +146,9 @@ export default function Diagnostic({ d }) {
         </div>
       </div>
 
-      {done && <Result d={d} title="All readings" />}
+      {done && children}
+      {done && <Result d={{ ...d, rows: all }} title="All readings" />}
+      {done && <SaveBar kind={d.kind} name={d.name} rows={all} />}
     </article>
   )
 }
