@@ -15,6 +15,7 @@ import Wii from './Wii.jsx'
 import Kinect from './Kinect.jsx'
 import { Buzz, Move, Portals } from './Toys.jsx'
 import { StaffContext } from './Staff.jsx'
+import { UpdateBanner } from './Update.jsx'
 import { byId } from './tests.js'
 import { get, getState, post, TESTER } from './api.js'
 
@@ -83,6 +84,7 @@ export default function App() {
         </div>
       </nav>
       <main className="content">
+        <UpdateBanner />
         {test && (
           <div className="crumb">
             <button className="btn ghost" onClick={() => open(null)}><Icon name="back" size={16} />Home</button>

@@ -574,15 +574,23 @@ func iphoneDevice(d Device, all, disk, findMy, managed, bat dict) Device {
 	}
 	d.add("Software", system+" "+str(all, "ProductVersion"), "")
 
+	// Battery health: the only exact figure is the one in Settings (Apple's own readings over the cable can be a few
+	// percent off it), so staff enter that. Only on devices whose Settings show it: iPhone 6 and later on iOS 11.3 and
+	// later, and some newer iPads.
 	health, cycles, known := appleBattery(bat)
-	if known {
-		mark := "pass"
-		if health < 80 {
-			mark = "check"
+	switch shows := batteryInSettings(str(all, "ProductType"), str(all, "ProductVersion")); shows {
+	case "yes", "maybe":
+		d.Ask = "battery"
+		if known {
+			d.Estimate = health
 		}
-		d.add("Battery health", fmt.Sprintf("About %d%%", health), mark)
-	} else {
-		d.add("Battery health", "Not given. Look in Settings > Battery", "")
+		where := "Settings, Battery, Battery Health"
+		if shows == "maybe" {
+			where += " (if this iPad has it)"
+		}
+		d.add("Battery health", "Enter it from "+where, "check")
+	default:
+		d.add("Battery health", shows, "")
 	}
 	if cycles >= 0 {
 		d.add("Charge cycles", fmt.Sprint(cycles), "")
@@ -632,3 +640,25 @@ func appleBattery(b dict) (health int, cycles int64, known bool) {
 	}
 	return
 }
+
+// batteryInSettings says whether this device shows Battery Health in its Settings: "yes", "maybe" (iPads: only the
+// newest show it), or why not.
+func batteryInSettings(productType, version string) string {
+	var major int
+	if strings.HasPrefix(productType, "iPhone") {
+		fmt.Sscanf(strings.TrimPrefix(productType, "iPhone"), "%d", &major)
+		if major > 0 && major < 7 {
+			return "Not shown on iPhones before the iPhone 6"
+		}
+		if v := strings.Split(version+".0.0", "."); atoi(v[0]) < 11 || (atoi(v[0]) == 11 && atoi(v[1]) < 3) {
+			return "Not shown before iOS 11.3. Update it to see Battery Health"
+		}
+		return "yes"
+	}
+	if strings.HasPrefix(productType, "iPad") {
+		return "maybe"
+	}
+	return "Not shown on this device"
+}
+
+func atoi(s string) int { n := 0; fmt.Sscanf(s, "%d", &n); return n }

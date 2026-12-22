@@ -16,7 +16,7 @@ export default function Result({ d, title }) {
       {d.rows?.length > 0 && (
         <dl className="facts">
           {d.rows.map((r, i) => (
-            <div key={i}><dt>{r.label}</dt><dd>{r.mark && <span className={'tag ' + r.mark}>{WORDS[r.mark]}</span>}{r.value}</dd></div>
+            <div key={i} className={r.mark === 'fail' || r.mark === 'check' ? 'tint ' + r.mark : undefined}><dt>{r.label}</dt><dd>{r.mark && <span className={'tag ' + r.mark}>{WORDS[r.mark]}</span>}{r.value}</dd></div>
           ))}
         </dl>
       )}

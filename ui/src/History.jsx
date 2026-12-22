@@ -39,7 +39,7 @@ export default function History() {
             </button>
             {open === s.id && (
               <div className="h-detail">
-                <dl className="facts">{s.rows.map((r, i) => <div key={i}><dt>{r.label}</dt><dd>{r.value}</dd></div>)}</dl>
+                <dl className="facts">{s.rows.map((r, i) => <div key={i} className={r.mark === 'fail' || r.mark === 'check' ? 'tint ' + r.mark : undefined}><dt>{r.label}</dt><dd>{r.mark === 'fail' || r.mark === 'check' ? <span className={'tag ' + r.mark}>{r.mark === 'fail' ? 'Problem' : 'Check'}</span> : null}{r.value}</dd></div>)}</dl>
                 {s.notes && <p><b>Notes:</b> {s.notes}</p>}
                 <div className="actions">
                   <button className="btn main" onClick={() => print(s.id)}><Icon name="print" size={16} />Print report</button>

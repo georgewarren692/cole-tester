@@ -1,7 +1,8 @@
 # COLE Tester releases. package.json is the one source of truth for the version. When main gets a version that
 # GitHub doesn't have a tag for yet, this tags the commit that brought it in and makes a Release from its CHANGELOG.md
 # entry. Then it builds the Windows installer for the newest version and attaches it as COLE-Tester-Setup.exe, so
-# https://github.com/georgewarren692/cole-tester/releases/latest/download/COLE-Tester-Setup.exe is always the newest.
+# https://github.com/georgewarren692/cole-tester/releases/latest/download/COLE-Tester-Setup.exe is always the newest,
+# and attaches latest.yml so installed copies update themselves.
 
 name: Release
 
@@ -87,5 +88,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          cp dist/*.exe COLE-Tester-Setup.exe
-          gh release upload "${{ needs.release.outputs.tag }}" COLE-Tester-Setup.exe --clobber
+          # The fixed name is what COLE's Settings links to; latest.yml, the numbered installer and its blockmap are what
+          # the app's own updater reads (electron-updater).
+          cp dist/COLE-Tester-Setup-*.exe COLE-Tester-Setup.exe
+          gh release upload "${{ needs.release.outputs.tag }}" COLE-Tester-Setup.exe dist/COLE-Tester-Setup-*.exe dist/COLE-Tester-Setup-*.exe.blockmap dist/latest.yml --clobber

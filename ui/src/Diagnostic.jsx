@@ -66,7 +66,11 @@ const PICTURE = { phone: 'phone', camera: 'camera', laptop: 'laptop' }
 
 // extra: readings from other tests (on the phone, sensor photos), added to the verdict, the readings and the report.
 // children: those tests' own panels, shown once the diagnostic is done.
-export default function Diagnostic({ d, extra = [], children }) {
+export default function Diagnostic({ d: raw, extra = [], children }) {
+  // A later answer with the same label (the battery figure from Settings) replaces the device's own line; the rest
+  // are added after. The ticking list keeps its length, so its animation doesn't start again.
+  const d = { ...raw, rows: (raw.rows || []).map((r) => extra.find((x) => x.label === r.label) || r) }
+  extra = extra.filter((r) => !(raw.rows || []).some((x) => x.label === r.label))
   const ready = d.state === 'ready'
   const checks = checksFor(d)
   const shown = useReveal(checks.length, ready)

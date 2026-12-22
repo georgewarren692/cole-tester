@@ -2,6 +2,7 @@
 import { useEffect, useState } from 'react'
 import { desktop, TESTER } from './api.js'
 import { useStaff } from './Staff.jsx'
+import { UpdateCard } from './Update.jsx'
 
 export default function Settings({ state }) {
   const [startup, setStartup] = useState(null)
@@ -41,6 +42,7 @@ export default function Settings({ state }) {
           <div><dt>Phone tests over Wi-Fi</dt><dd>Allow COLE Tester through the Windows firewall on <b>private networks</b> when Windows asks.</dd></div>
         </dl>
       </section>
+      <UpdateCard />
       <section className="card">
         <h2>About</h2>
         <p>COLE Tester {TESTER.version}. Everything it reads stays on this computer. Nothing is sent to COLE.</p>

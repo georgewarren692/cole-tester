@@ -6,6 +6,7 @@ const { app, BrowserWindow, ipcMain, dialog, session, shell } = require('electro
 app.commandLine.appendSwitch('disable-component-update')
 app.commandLine.appendSwitch('disable-background-networking')
 const { spawn } = require('node:child_process')
+const { autoUpdater } = require('electron-updater')
 const crypto = require('node:crypto')
 const path = require('node:path')
 const fs = require('node:fs')
@@ -85,6 +86,28 @@ function permissions() {
   session.defaultSession.setDevicePermissionHandler((d) => d.deviceType === 'hid' && d.origin === origin)
 }
 
+// ── Updates ── newest installer from the GitHub release (georgewarren692/cole-tester). It downloads quietly; the
+// screens show "Update ready" and staff choose when to restart, so a test is never cut off. ──
+let update = { state: 'idle' } // idle, checking, downloading, ready, none, error
+function setUpdate(u) { update = u; win?.webContents.send('update:state', u) }
+function updates() {
+  if (!app.isPackaged) return
+  autoUpdater.autoDownload = true
+  autoUpdater.autoInstallOnAppQuit = true // if staff never press it, it installs next time the app closes
+  autoUpdater.on('checking-for-update', () => setUpdate({ state: 'checking' }))
+  autoUpdater.on('update-available', (i) => setUpdate({ state: 'downloading', version: i.version, pct: 0 }))
+  autoUpdater.on('download-progress', (p) => setUpdate({ ...update, state: 'downloading', pct: Math.round(p.percent) }))
+  autoUpdater.on('update-downloaded', (i) => setUpdate({ state: 'ready', version: i.version, notes: typeof i.releaseNotes === 'string' ? i.releaseNotes : '' }))
+  autoUpdater.on('update-not-available', () => setUpdate({ state: 'none', checked: Date.now() }))
+  autoUpdater.on('error', (e) => setUpdate({ state: 'error', message: String(e && e.message || e).split('\n')[0] }))
+  const check = () => autoUpdater.checkForUpdates().catch(() => {})
+  setTimeout(check, 8000)
+  setInterval(check, 4 * 60 * 60 * 1000)
+}
+ipcMain.handle('update:check', () => { if (app.isPackaged) autoUpdater.checkForUpdates().catch(() => {}); return { ...update, current: app.getVersion() } })
+ipcMain.handle('update:get', () => ({ ...update, current: app.getVersion() }))
+ipcMain.handle('update:install', () => { if (update.state === 'ready') { quitting = true; autoUpdater.quitAndInstall(true, true) } })
+
 // ── Starting with Windows ── asked for from Settings ──
 ipcMain.handle('startup:get', () => app.getLoginItemSettings().openAtLogin)
 ipcMain.handle('startup:set', (e, on) => { app.setLoginItemSettings({ openAtLogin: !!on }); return app.getLoginItemSettings().openAtLogin })
@@ -102,6 +125,7 @@ if (!app.requestSingleInstanceLock()) {
     }
     permissions()
     openWindow()
+    updates()
   })
   app.on('window-all-closed', () => app.quit())
   app.on('before-quit', () => { quitting = true; stopEngine() })

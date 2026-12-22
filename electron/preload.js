@@ -4,4 +4,9 @@ const { contextBridge, ipcRenderer } = require('electron')
 contextBridge.exposeInMainWorld('desktop', {
   getStartup: () => ipcRenderer.invoke('startup:get'),
   setStartup: (on) => ipcRenderer.invoke('startup:set', !!on),
+  // Updates: what's happening, a check now, install the downloaded one (restarts the app).
+  getUpdate: () => ipcRenderer.invoke('update:get'),
+  checkUpdate: () => ipcRenderer.invoke('update:check'),
+  installUpdate: () => ipcRenderer.invoke('update:install'),
+  onUpdate: (cb) => { const f = (e, u) => cb(u); ipcRenderer.on('update:state', f); return () => ipcRenderer.removeListener('update:state', f) },
 })

@@ -229,8 +229,11 @@ func TestIPhone(t *testing.T) {
 	}
 	f.pairError = ""
 	d := readIPhone(list[0])
-	want(t, d, "Model", "|iPhone 13", "Storage", "|128 GB", "Software", "|iOS 26.1", "Battery health", "pass|About 85%",
+	want(t, d, "Model", "|iPhone 13", "Storage", "|128 GB", "Software", "|iOS 26.1", "Battery health", "check|Enter it from Settings, Battery, Battery Health",
 		"Charge cycles", "|412", "Find My", "pass|Off", "Serial number", "|F2L<&1", "Activation", "missing", "Managed", "missing")
+	if d.Ask != "battery" || d.Estimate != 85 {
+		t.Errorf("battery: ask %q, estimate %d", d.Ask, d.Estimate)
+	}
 	if d.Specs != "iPhone 13, 128 GB, iOS 26.1" {
 		t.Errorf("specs %q", d.Specs)
 	}
@@ -242,12 +245,14 @@ func TestIPhone(t *testing.T) {
 	// One question it never answers must not lose the others, and the reason is given.
 	f.stuck, questionTime = "TotalDiskCapacity", 300*time.Millisecond
 	d = readIPhone(list[0])
-	want(t, d, "Battery health", "pass|About 85%", "Charge cycles", "|412", "Storage", "|Not given. Look in Settings > General > About")
+	want(t, d, "Battery health", "check|Enter it from Settings, Battery, Battery Health", "Charge cycles", "|412", "Storage", "|Not given. Look in Settings > General > About")
 	if !strings.HasPrefix(value(d, "Find My"), "fail|ON") || d.Why != "storage: took too long" {
 		t.Errorf("one stuck question: %q %+v", d.Why, d.Rows)
 	}
 	f.stuck, f.oldPlace = "", true
-	want(t, readIPhone(list[0]), "Battery health", "pass|About 85%", "Charge cycles", "|412")
+	if d := readIPhone(list[0]); d.Estimate != 85 || d.Ask != "battery" || value(d, "Charge cycles") != "|412" {
+		t.Errorf("battery in the old place: %+v", d)
+	}
 	f.oldPlace = false
 	f.forget, f.pairError = true, ""
 	if d = readIPhone(list[0]); d.State != "ready" {
@@ -257,7 +262,7 @@ func TestIPhone(t *testing.T) {
 
 func TestIPhoneWithoutAnswers(t *testing.T) {
 	d := iphoneDevice(Device{}, dict{"ProductType": "iPhone99,1", "DeviceClass": "iPhone", "ProductVersion": "30.0"}, nil, nil, nil, nil)
-	want(t, d, "Model", "|iPhone iPhone99,1", "Storage", "|Not given. Look in Settings > General > About", "Battery health", "|Not given. Look in Settings > Battery",
+	want(t, d, "Model", "|iPhone iPhone99,1", "Storage", "|Not given. Look in Settings > General > About", "Battery health", "check|Enter it from Settings, Battery, Battery Health",
 		"Find My", "check|Couldn't tell. Open Settings and tap the name at the top, then Find My", "Charge cycles", "missing")
 }
 
@@ -346,4 +351,19 @@ func TestLaptop(t *testing.T) {
 	 "disks":[{"name":"ST1000","bytes":1000204886016,"kind":"HDD","bus":"SATA","health":"Warning"}],"battery":[],"problems":["ram: Access denied"]}`)
 	want(t, d, "Model", "|HP Pavilion 15", "Processor", "|AMD Ryzen 5 5500U", "RAM", "|Couldn't be read", "Storage", "|1 TB hard drive", "Battery", "check|None found",
 		"Drive health", "fail|Windows says this drive is starting to fail (ST1000)", "Software", "|Couldn't be read", "Missing drivers", "missing", "Serial number", "missing")
+}
+
+func TestBatteryInSettings(t *testing.T) {
+	for _, c := range [][3]string{
+		{"iPhone14,5", "26.1", "yes"}, {"iPhone7,2", "12.5.7", "yes"}, {"iPhone7,2", "11.2", "Not shown before iOS 11.3. Update it to see Battery Health"},
+		{"iPhone6,1", "12.5", "Not shown on iPhones before the iPhone 6"}, {"iPad16,3", "18.0", "maybe"}, {"iPod9,1", "15.0", "Not shown on this device"},
+	} {
+		if got := batteryInSettings(c[0], c[1]); got != c[2] {
+			t.Errorf("%s %s: %q", c[0], c[1], got)
+		}
+	}
+	d := iphoneDevice(Device{}, dict{"ProductType": "iPhone6,1", "DeviceClass": "iPhone", "ProductVersion": "12.5"}, nil, nil, nil, nil)
+	if d.Ask != "" || value(d, "Battery health") != "|Not shown on iPhones before the iPhone 6" {
+		t.Errorf("old iPhone: %+v", d)
+	}
 }

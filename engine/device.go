@@ -24,6 +24,10 @@ type Device struct {
 	Specs string `json:"specs"`
 	Rows  []Row  `json:"rows"`
 	Why   string `json:"why"` // what couldn't be read, and the reason
+	// Ask: something staff read off the device itself, because it can't be read over the cable exactly.
+	// "battery": the iPhone's Settings, Battery, Battery Health figure. Estimate: COLE Tester's own reading, as a hint.
+	Ask      string `json:"ask,omitempty"`
+	Estimate int    `json:"estimate,omitempty"`
 }
 
 // add puts a line in, unless there is nothing to say.

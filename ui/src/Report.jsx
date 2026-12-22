@@ -19,7 +19,7 @@ export default function Report({ test, printing }) {
       <table>
         <tbody>
           {(test.rows || []).map((r, i) => (
-            <tr key={i}><th>{r.label}</th><td>{r.value}</td><td className={'r-mark ' + (r.mark || '')}>{WORDS[r.mark] || ''}</td></tr>
+            <tr key={i} className={r.mark || undefined}><th>{r.label}</th><td>{r.value}</td><td className={'r-mark ' + (r.mark || '')}>{WORDS[r.mark] || ''}</td></tr>
           ))}
         </tbody>
       </table>

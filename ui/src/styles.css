@@ -359,3 +359,35 @@ h3.group { font-size: 13px; text-transform: uppercase; letter-spacing: .06em; co
 .art.remote { transform-origin: 50% 60%; }
 .k-parts { list-style: none; margin: 0; padding: 0; width: 100%; display: grid; gap: 6px; }
 .k-parts li { display: flex; gap: 10px; align-items: center; padding: 8px 12px; background: #fff; border: 1px solid var(--line); border-radius: 10px; font-size: 14px; animation: rise .35s ease both; animation-delay: calc(var(--i) * 60ms); }
+
+/* Update ready */
+.update-banner { display: flex; align-items: center; gap: 14px; padding: 12px 16px; margin-bottom: 18px; border-radius: 14px; background: #F0FDF4; border: 1px solid #86EFAC; animation: rise .4s cubic-bezier(.2,.8,.2,1) both; }
+.ub-dot { width: 10px; height: 10px; border-radius: 50%; background: #22C55E; box-shadow: 0 0 0 0 rgba(34,197,94,.6); animation: ubping 1.8s ease-out infinite; flex: none; }
+@keyframes ubping { to { box-shadow: 0 0 0 10px rgba(34,197,94,0); } }
+@media (prefers-reduced-motion: reduce) { .update-banner, .ub-dot { animation: none; } }
+
+/* Problems and checks stand out: a red or yellow tint across the whole line */
+.facts > div.tint { margin: 2px -12px; padding: 10px 12px; border-radius: 10px; border-top-color: transparent; }
+.facts > div.tint + div { border-top-color: transparent; }
+.facts > div.tint.fail { background: #FEF2F2; box-shadow: inset 3px 0 0 #EF4444; }
+.facts > div.tint.check { background: #FFFBEB; box-shadow: inset 3px 0 0 #F59E0B; }
+.facts > div.tint.fail dd { color: #991B1B; } .facts > div.tint.check dd { color: #92400E; }
+@media print {
+  .report tr.fail th, .report tr.fail td { background: #FDE2E2; }
+  .report tr.check th, .report tr.check td { background: #FEF3C7; }
+  .report tr.fail th:first-child, .report tr.check th:first-child { border-left: 4px solid #B91C1C; }
+  .report tr.check th:first-child { border-left-color: #D97706; }
+  .report, .report * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+}
+
+/* Battery health from Settings */
+.battery-entry { border: 2px solid #FCD34D; background: linear-gradient(#FFFDF5, #fff); }
+.be-head { display: flex; justify-content: space-between; align-items: center; gap: 20px; }
+.be-input { display: flex; align-items: baseline; gap: 4px; padding: 6px 14px; border-radius: 14px; background: #fff; border: 2px solid var(--line2); transition: border-color .2s, box-shadow .2s; }
+.be-input:focus-within { border-color: var(--accent); box-shadow: 0 0 0 4px rgba(245,197,24,.25); }
+.be-input input { width: 86px; border: 0; outline: 0; font: 750 40px/1.1 "Segoe UI Variable Display","Segoe UI",system-ui,sans-serif; text-align: right; background: transparent; color: var(--ink); }
+.be-input span { font-size: 22px; font-weight: 700; color: var(--muted); }
+.be-status { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 12px 0 8px; }
+.pill-btn { border: 1px solid var(--line2); background: #fff; border-radius: 999px; padding: 6px 14px; font-weight: 600; font-size: 14px; transition: background .15s, border-color .15s, color .15s; }
+.pill-btn.on { background: var(--green-soft); border-color: #86EFAC; color: var(--green); }
+.pill-btn.on.service, .pill-btn.on.unknown { background: var(--amber-soft); border-color: #FCD34D; color: var(--amber); }

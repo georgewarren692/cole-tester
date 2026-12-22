@@ -6,6 +6,11 @@ GitHub tags it, makes a Release from its entry here, builds the Windows installe
 
 Version numbers: **fix or small tweak** 1.2.0 → 1.2.1 · **new feature** 1.2.x → 1.3.0 · **big overhaul** 1.x → 2.0.0.
 
+## v1.3.0 · 22 Dec 2026
+- Updates itself: it checks for a new version when it opens and every few hours, downloads it quietly, then shows **Restart and update**. Settings has an Updates card with **Check now**.
+- iPhone battery health is now the exact figure from the phone's Settings: staff type the Maximum Capacity, and mark "Service recommended" or "Unknown part" if shown. Only asked on iPhones that show it (iPhone 6 and later, iOS 11.3 and later) and on iPads that do.
+- Problems are tinted red and checks yellow, across the whole line, on screen, in History and on the printed report.
+
 ## v1.2.0 · 22 Dec 2026
 - Wii Remotes and Wii Remote Plus over Bluetooth: every button, motion, the pointer camera, battery, rumble and lights, plus whatever is plugged in (Nunchuk, Classic Controller, guitar, drums, DJ Hero turntable).
 - Wii Balance Board: the weight on each corner in kg.
