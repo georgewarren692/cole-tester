@@ -1,0 +1,1188 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Testing Suite</title>
+<!-- COLE Mk2 — frontend/testing.html
+     The Testing Suite page (George, 21 Dec 2026): tests what is plugged into the computer it is opened on.
+     Controllers, wheels and sticks, keyboards, mice, headphones and speakers: see TESTS.
+     Phones and cameras are read by COLE Tester, a program on the same computer (tester/), through /testing/devices.
+     COLE Tester also carries a copy of this page, so the same suite works without COLE: see HERE.
+     cole.html shows it in a frame under the Testing Suite tab. The rest happens in
+     the browser. Nothing is saved. The pass and fail limits are in LIMITS below. -->
+<style>
+:root{
+  --s0:#E8E4DE;--s2:#F6F3EE;--s3:#E3E0DA;--s4:#D3CFC8;
+  --b2:rgba(40,30,10,.14);--b4:rgba(40,30,10,.38);
+  --t1:#1C1A16;--t2:#3A3732;--t3:#555350;
+  --nu:#F5C518;--nu-ink:#1C1200;
+  --grn:#1A7A35;--grn-d:#DDEBDC;--amb:#8F4700;--amb-d:#F3E2CC;--red:#A02820;--red-d:#F2DAD5;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--s0);color:var(--t1);font:15px/1.5 "Segoe UI",system-ui,-apple-system,sans-serif}
+button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--nu-ink);outline-offset:2px}
+body.embed #back{display:none}
+/* Inside the app: its light colours, and no outer page margin. */
+body.embed{--s0:#FFFFFF;--s2:#FFFFFF;--s3:#F2F4F7;--b2:#E4E7EC;--b4:#D0D5DD;--t1:#101828;--t3:#5B6474;background:#FFFFFF;font-family:"Segoe UI Variable Text","Segoe UI",system-ui,sans-serif}
+body.embed .wrap{padding-top:16px}
+header{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center;padding:14px 24px;border-bottom:1px solid var(--b2);background:var(--s2)}
+h1{font-size:20px;margin:0}
+h2{font-size:22px;margin:0 0 4px}
+h3{font-size:15px;margin:0 0 8px}
+p{margin:0 0 12px;max-width:68ch}
+.muted{color:var(--t3)}
+#conn{margin-left:auto;padding:5px 12px;border-radius:8px;background:var(--s3);max-width:100%;overflow-wrap:anywhere}
+#conn.on{background:var(--grn-d);color:var(--grn);font-weight:600}
+#warn{padding:12px 24px;background:var(--amb-d);color:var(--amb);font-weight:600}
+[hidden]{display:none!important}
+.wrap{display:grid;grid-template-columns:220px minmax(0,1fr);gap:24px;max-width:1180px;margin:0 auto;padding:24px}
+.wrap.list{grid-template-columns:minmax(0,1fr)}
+nav{display:flex;flex-direction:column;gap:4px}
+nav button{display:flex;justify-content:space-between;align-items:center;gap:8px;text-align:left;border:0;background:none;padding:10px 12px;border-radius:10px}
+nav button:hover{background:var(--s3)}
+nav button[aria-current]{background:var(--t1);color:#fff}
+nav button:disabled{color:var(--t3);cursor:default;background:none}
+.tag{font-size:13px;font-weight:600;padding:1px 8px;border-radius:6px;white-space:nowrap}
+.pass{background:var(--grn-d);color:var(--grn)}.check{background:var(--amb-d);color:var(--amb)}
+.fail{background:var(--red-d);color:var(--red)}.todo{background:var(--s3);color:var(--t3)}
+main{background:var(--s2);border:1px solid var(--b2);border-radius:16px;padding:24px;min-height:560px}
+.kinds{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px;margin:0 0 20px;padding:0;border:0}
+.kind{text-align:left;padding:14px;border-radius:12px;border:2px solid var(--b2);background:#fff}
+.kind:hover{border-color:var(--b4)}
+.kind[aria-pressed=true]{border-color:var(--t1);background:#FFF6D3}
+.kind b{display:block}.kind span{font-size:13.5px;color:var(--t3)}
+.kind .seen{color:var(--grn);font-weight:600}
+.row{display:flex;flex-wrap:wrap;gap:12px;align-items:end;margin-bottom:16px}
+label{display:block;font-weight:600}
+input[type=text],textarea{display:block;margin-top:4px;padding:9px 11px;border-radius:9px;border:1px solid var(--b4);background:#fff;font-weight:400}
+textarea{width:100%;min-height:70px}
+.btn{padding:10px 18px;border-radius:10px;border:1px solid var(--b4);background:#fff;font-weight:600}
+.btn:hover{background:var(--s3)}
+.btn.main{background:var(--nu);border-color:var(--nu);color:var(--nu-ink)}
+.btn.main:hover{background:#E8B90B}
+.btn:disabled{opacity:.5;cursor:default}
+.foot{display:flex;flex-wrap:wrap;gap:10px;margin-top:22px;padding-top:18px;border-top:1px solid var(--b2)}
+.foot .next{margin-left:auto}
+.pad{width:100%;max-width:620px;display:block;margin:4px auto 12px}
+.pad text{font-size:12px;font-weight:600;text-anchor:middle;dominant-baseline:central;fill:var(--t1);pointer-events:none}
+.pad .shell{fill:var(--s3);stroke:var(--b4);stroke-width:1.5}
+.pad .k{fill:#fff;stroke:var(--b4);stroke-width:1.5}
+.pad .done .k{fill:#BFDDBF;stroke:var(--grn)}
+.pad .down .k{fill:var(--nu);stroke:var(--nu-ink);stroke-width:2.5}
+.pad .off{opacity:.35}
+.back{padding:5px 12px}
+.kb{position:relative;width:100%;margin:4px 0 12px}
+.kb button{position:absolute;padding:0;border:1px solid var(--b4);border-radius:5px;background:#fff;font-size:clamp(8px,1.05vw,12.5px);font-weight:600;overflow:hidden}
+.kb .done{background:#BFDDBF;border-color:var(--grn)}.kb .down{background:var(--nu);border-color:var(--nu-ink)}.kb .bad{background:var(--red-d);border-color:var(--red)}
+.kb .gone{background:none;border-style:dashed;opacity:.45;text-decoration:line-through}
+.area{position:relative;height:250px;border:2px dashed var(--b4);border-radius:12px;background:#fff;display:grid;place-content:center;text-align:center;font-size:18px;font-weight:600;user-select:none;touch-action:none;margin-bottom:14px;overflow:hidden}
+.area svg{position:absolute;inset:0;width:100%;height:100%}
+.axis{position:relative;height:24px;border-radius:8px;background:var(--s3);border:1px solid var(--b2);overflow:hidden}
+.axis i{position:absolute;top:0;bottom:0;background:#BFDDBF}.axis b{position:absolute;top:0;bottom:0;width:4px;margin-left:-2px;background:var(--t1)}
+.wheel8{display:block;width:240px;margin:0 auto 12px}.wheel8 text{font-size:34px;text-anchor:middle;dominant-baseline:central;fill:rgba(40,30,10,.3)}.wheel8 .got{fill:var(--grn)}
+.facts{margin:10px 0 0;display:grid;grid-template-columns:minmax(110px,190px) minmax(0,1fr)}
+.facts dt,.facts dd{margin:0;padding:9px 0;border-bottom:1px solid var(--b2)}.facts dt{color:var(--t3);padding-right:14px}.facts dd{font-weight:600;overflow-wrap:anywhere}.facts .tag{margin-right:8px}
+.found{border:1px solid var(--b2);border-radius:12px;background:#fff;padding:18px 20px;margin-bottom:16px}
+a.btn{display:inline-block;color:inherit;text-decoration:none}a.btn.main{color:var(--nu-ink)}
+ol{margin:0 0 16px;padding-left:22px;max-width:68ch}li{margin-bottom:6px}
+.nums{display:grid;grid-template-columns:repeat(auto-fill,minmax(58px,1fr));gap:8px;margin-bottom:14px}
+.nums div{padding:10px 0;text-align:center;border-radius:9px;border:1px solid var(--b4);background:#fff;font-weight:600}
+.nums .done{background:#BFDDBF;border-color:var(--grn)}.nums .down{background:var(--nu);border-color:var(--nu-ink)}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:20px}
+.stick{text-align:center}.stick svg{width:100%;max-width:250px}
+.drift svg{max-width:330px}.drift .graph{max-width:330px;height:80px;border-radius:8px;border:1px solid var(--b2)}
+.drift small{display:block}.drift .sum{margin:14px auto 4px;font-weight:600}.drift p{margin-inline:auto}
+.now{display:flex;justify-content:center;align-items:baseline;gap:10px;margin:2px 0 10px}.now output{font-size:32px;font-weight:700}.now span{min-width:100px;text-align:left;color:var(--t3)}
+.arrow{font-size:20px;text-anchor:middle;dominant-baseline:central;fill:rgba(40,30,10,.35)}.arrow.got{fill:var(--grn)}
+.trail{fill:none;stroke:var(--t1);stroke-width:1.5;stroke-opacity:.6;vector-effect:non-scaling-stroke}.landed{fill:var(--nu);stroke:var(--nu-ink);stroke-width:1.5}
+.keys{display:grid;grid-template-columns:repeat(10,1fr);gap:5px;margin-bottom:10px}.keys span{padding:9px 0;border-radius:7px;background:#fff;border:1px solid var(--b2);font-weight:600}
+.keys .on{background:var(--nu);border-color:var(--nu-ink);box-shadow:0 0 0 2px var(--nu-ink)}.stick .view{max-width:none;border-radius:10px;display:block;margin-bottom:8px}
+.stick output,.big{font-variant-numeric:tabular-nums}
+.say{font-size:18px;font-weight:600;padding:12px 16px;border-radius:10px;background:#FFF6D3;margin:0 0 16px;max-width:none}
+.bar{height:26px;border-radius:8px;background:var(--s3);overflow:hidden;border:1px solid var(--b2)}
+.bar i{display:block;height:100%;width:0;background:var(--nu)}
+.pick{display:inline-flex;flex-wrap:wrap;gap:6px}
+.pick button{padding:7px 13px;border-radius:9px;border:1px solid var(--b4);background:#fff}
+.pick button[aria-pressed=true]{background:var(--t1);color:#fff;border-color:var(--t1)}
+.lines{list-style:none;margin:0 0 18px;padding:0}
+.lines li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 16px;align-items:center;padding:11px 0;border-bottom:1px solid var(--b2)}
+.lines small{grid-column:1;font-size:14px;color:var(--t3)}
+.verdict{font-size:26px;font-weight:700;padding:16px 20px;border-radius:12px;margin-bottom:16px}
+@media(max-width:760px){.wrap{grid-template-columns:1fr;padding:12px}nav{flex-direction:row;overflow-x:auto}nav button{white-space:nowrap}main{padding:16px}header{padding:12px 16px}}
+</style>
+</head>
+<body>
+<header><h1>Testing Suite</h1><button type="button" class="btn back" id="back" data-act="home">All tests</button><div id="conn" role="status">No controller yet</div></header>
+<div id="warn" role="alert" hidden></div>
+<div class="wrap" id="wrap"><nav id="nav" aria-label="Test steps"></nav><main id="main"></main></div>
+
+<script>
+"use strict";
+/* COLE Tester fills this in when it shows the page itself: {token, version, os, installed}. */
+var HERE = null;
+/* ── LIMITS ── starting guesses. Set them properly using controllers known to be good and bad. */
+var LIMITS = {
+  driftPass: 0.05,    // resting stick further from centre than this: Check
+  driftFail: 0.10,    // further than this: Fail
+  rangePass: 0.90,    // weakest direction reaches less than this: Check
+  rangeFail: 0.80,    // less than this: Fail
+  triggerFull: 0.95,  // a full squeeze should reach this
+  triggerRest: 0.05,  // a released trigger should fall back to this
+  shake: 0.05,        // an untouched stick wobbling more than this: Check
+  axisTravel: 0.90,   // a wheel, pedal or lever covering less of its travel than this: Check
+  axisNoise: 0.02,    // moving more than this while untouched: Check
+  axisNoiseFail: 0.10,// more than this: Fail
+  keyGap: 50,         // the same key again within this many ms of letting go: typed twice by itself
+  clickGap: 80        // the same mouse button again within this many ms: clicked twice by itself
+};
+
+/* ── CONTROLLERS ── names[i] is the button at index i in the browser's standard layout. */
+var XBOX = ["A","B","X","Y","LB","RB","LT","RT","View","Menu","Left stick click","Right stick click","D-pad up","D-pad down","D-pad left","D-pad right","Xbox button","Share"];
+var PS = ["Cross","Circle","Square","Triangle","L1","R1","L2","R2","Share","Options","L3","R3","D-pad up","D-pad down","D-pad left","D-pad right","PS button","Touchpad click"];
+function named(base, changes) { return base.map(function (n, i) { return changes[i] || n; }); }
+var XBOX_ID = /xbox|xinput|045e/i;
+var KINDS = [
+  {id:"xbs",  name:"Xbox Series X|S", tip:"USB-C data cable", layout:"offset", names:XBOX, count:18, optional:[16,17], match:XBOX_ID,
+   manual:["Headset socket","Battery cover and contacts","Connects wirelessly"]},
+  {id:"xb1",  name:"Xbox One", tip:"Micro-USB data cable", layout:"offset", names:XBOX, count:17, optional:[16], match:XBOX_ID,
+   manual:["Headset socket (if fitted)","Battery cover and contacts","Connects wirelessly"]},
+  {id:"x360", name:"Xbox 360", tip:"Wired model only. The wireless one's cable just charges it.", layout:"offset", names:named(XBOX,{8:"Back",9:"Start",16:"Guide"}), count:17, optional:[16], match:XBOX_ID,
+   manual:["Headset socket"]},
+  {id:"ps5",  name:"PS5 DualSense", tip:"USB-C data cable", layout:"level", names:named(PS,{8:"Create"}), count:18, optional:[], match:/054c.*(0ce6|0df2)|dualsense/i,
+   manual:["Touchpad swipe","Adaptive triggers","Mute button and microphone","Headset socket","Holds charge"]},
+  {id:"ps4",  name:"PS4 DualShock 4", tip:"Micro-USB data cable", layout:"level", names:PS, count:18, optional:[], match:/054c.*(05c4|09cc|0ba0)/i,
+   manual:["Touchpad swipe","Light bar","Headset socket","Holds charge"]},
+  {id:"ps3",  name:"PS3 DualShock 3", tip:"Mini-USB. Windows usually needs an extra driver.", layout:"level", names:named(PS,{8:"Select",9:"Start"}), count:17, optional:[16], match:/054c.*0268/i,
+   manual:["Holds charge"]},
+  {id:"nsp",  name:"Switch Pro Controller", tip:"USB-C data cable", layout:"offset", names:["B","A","Y","X","L","R","ZL","ZR","Minus","Plus","Left stick click","Right stick click","D-pad up","D-pad down","D-pad left","D-pad right","Home","Capture"], count:18, optional:[], digital:true, match:/057e.*2009|pro controller/i,
+   manual:["Motion controls","NFC (amiibo)","Holds charge"]},
+  {id:"usb",  name:"Other USB controller", tip:"PC pads, 8BitDo, arcade sticks and so on", layout:"offset", names:named(XBOX,{0:"Bottom button",1:"Right button",2:"Left button",3:"Top button",4:"Left bumper",5:"Right bumper",6:"Left trigger",7:"Right trigger",8:"Select",9:"Start",16:"Home"}), count:17, optional:[8,9,10,11,16], match:null,
+   manual:[]}
+];
+var MANUAL_ALL = ["Stick rubbers","Casing and grips","Cable socket is firm"];
+/* ── EVERYTHING ELSE ── the types in the other lists. A type can have its own steps. */
+var AXIS_STEPS = [["setup","Type"],["buttons","Buttons"],["axes","Steering and pedals"],["hand","Hand checks"],["result","Result"]];
+var OTHERS = [
+  {id:"wheel", cat:"wheels", name:"Steering wheel", tip:"Plug in its power supply as well, if it has one", steps:AXIS_STEPS, manual:["Force feedback","Gear stick (if fitted)","Clamp or mount","Pedal cable"]},
+  {id:"flight", cat:"wheels", name:"Flight stick", tip:"Joysticks and throttles", steps:AXIS_STEPS.map(function (s) { return s[0] === "axes" ? ["axes","Stick and levers"] : s; }), manual:["Thumb hat switch","Base sits firmly"]},
+  {id:"arcade", cat:"wheels", name:"Arcade stick", tip:"Set any PC or console switch to PC", steps:[["setup","Type"],["buttons","Buttons"],["dirs","Stick directions"],["hand","Hand checks"],["result","Result"]], manual:["Stick springs back","Feet and base"]},
+  {id:"kbfull", cat:"keys", name:"Full size", tip:"With a number pad"},
+  {id:"kbtkl", cat:"keys", name:"No number pad", tip:"With arrow keys and F keys"},
+  {id:"kbsmall", cat:"keys", name:"Small", tip:"No arrow keys or F keys"},
+  {id:"mouse", cat:"mice", name:"Mouse", tip:"Wired, or wireless with its USB receiver"},
+  {id:"phones", cat:"sound", name:"Headphones", tip:"Headphone socket or USB"},
+  {id:"headset", cat:"sound", name:"Headset", tip:"Sound only. The microphone isn't tested here"},
+  {id:"speakers", cat:"sound", name:"Speakers", tip:"Headphone socket or USB"}
+];
+/* ── TESTS ── the first list: each test's steps and the hand checks every type in it gets. */
+var TESTS = {
+  pads:  {name:"Controllers", one:"controller", tip:"Xbox, PlayStation, Switch and others", manual:null, steps:null,
+          how:"Plug the controller into this computer with a data cable, press any button on it, then pick its type."},
+  wheels:{name:"Wheels and sticks", one:"wheel or stick", tip:"Steering wheels, flight sticks, arcade sticks", manual:["Casing","Cable and plug"],
+          how:"Plug it into this computer, press any button on it, then pick its type."},
+  keys:  {name:"Keyboards", one:"keyboard", tip:"Every key, sticking and double typing", manual:["Key letters readable","Lights (if fitted)","Feet","Cable and plug"],
+          steps:[["setup","Type"],["keys","Every key"],["hand","Hand checks"],["result","Result"]], how:"Plug the keyboard into this computer, then pick its size."},
+  mice:  {name:"Mice", one:"mouse", tip:"Buttons, double clicking, wheel, movement", manual:["Feet","Grips","Lights (if fitted)","Cable or USB receiver"],
+          steps:[["setup","Type"],["mbtn","Buttons"],["mclick","Clicking"],["mwheel","Scroll wheel"],["mmove","Movement"],["hand","Hand checks"],["result","Result"]],
+          how:"Plug the mouse into this computer and use only that mouse from here on."},
+  sound: {name:"Headphones and speakers", one:"set", tip:"Left and right, crackle, rattle", manual:["Volume control","Casing and pads","Cable and plug"],
+          steps:[["setup","Type"],["sides","Left and right"],["crackle","Crackle"],["pitch","Low and high"],["hand","Hand checks"],["result","Result"]],
+          how:"Plug it in, then click the speaker icon by the Windows clock and choose it as the output. Turn the volume down low before you start."},
+  phones: {name:"Phones and tablets", tip:"iPhone, iPad, Android: battery, storage, locks", plug:"phone"},
+  cameras:{name:"Cameras", tip:"Shutter count", plug:"camera"},
+  laptops:{name:"Laptops and Macs", tip:"Specs, battery, drive, faults", plug:"laptop"}
+};
+var SHORT = {"Left stick click":"L3","Right stick click":"R3","D-pad up":"▲","D-pad down":"▼","D-pad left":"◀","D-pad right":"▶","Cross":"✕","Circle":"○","Square":"□","Triangle":"△","PS button":"PS","Touchpad click":"Touchpad","Xbox button":"Xbox","Minus":"−","Plus":"+","Bottom button":"1","Right button":"2","Left button":"3","Top button":"4","Left bumper":"LB","Right bumper":"RB","Left trigger":"LT","Right trigger":"RT","Capture":"Capt."};
+TESTS.pads.steps = [["setup","Controllers"],["buttons","Buttons"],["triggers","Triggers"],["drift","Stick drift"],["play","In use"],["range","Stick range"],["rumble","Rumble"],["hand","Hand checks"],["result","Result"]];
+var WORDS = {pass:"Pass", check:"Check", fail:"Fail", todo:"Not done", none:"Not tested", part:"Part done"};
+var SECTORS = 36;
+
+TESTS.pads.manual = MANUAL_ALL;
+KINDS.forEach(function (k) { k.cat = "pads"; });
+KINDS = KINDS.concat(OTHERS);
+function test() { return TESTS[S.cat]; }
+function steps() { var k = S.kind && kind(); return k && k.steps || test().steps || TESTS.pads.steps; }
+function usesPad() { return S.cat === "pads" || S.cat === "wheels"; }   // read through the browser's controller support
+function numbered() { return S.cat === "wheels" || (lastPad ? !standard(lastPad) : !!S.odd); }
+
+/* ── STATE ── */
+var S;
+function fresh(cat) {
+  S = {cat:cat || null, kind:cat === "mice" ? "mouse" : null, step:!cat ? "home" : TESTS[cat].plug ? "plug" : "setup", ans:{}, ax:{}, steady:{state:"idle"}, dirs:{}, keys:{}, lastKey:"", mouse:newMouse(), btn:{}, allLit:null, trig:{}, rumble:null, hand:{}, note:"", drops:0, pair:0,
+       drift:newDrift(), play:newPlay(), range:{L:new Array(SECTORS).fill(0), R:new Array(SECTORS).fill(0)}, last:{}};
+}
+function newMouse() {
+  return {btn:{}, n:{0:0,2:0}, bounce:{0:0,2:0}, up:{}, downAt:0, held:0, wheel:{phase:0, begun:false, n:[0,0], wrong:0}, path:[]};
+}
+function newDrift() {
+  function stick() { return {samples:[], land:{}, away:false, dir:null, far:0, back:0, hold:[]}; }
+  return {phase:"idle", t0:0, left:0, rest:null, moved:false, cut:false, L:stick(), R:stick(), hist:{L:[],R:[]}};
+}
+function newPlay() {
+  function stick() { return {over:0, longest:{check:0, fail:0}, x:0, y:0}; }
+  return {state:"free", t0:0, left:0, last:0, zone:0.1, key:[1,4], wait:0, moved:0, turn:[0,0], pushed:false, L:stick(), R:stick()};
+}
+var padIndex = null, lastPad = null, lastFrame = 0;
+fresh();
+
+/* ── SMALL HELPERS ── */
+function $(id) { return document.getElementById(id); }
+function esc(v) { return String(v == null ? "" : v).replace(/[&<>"']/g, function (c) { return "&#" + c.charCodeAt(0) + ";"; }); }
+function pct(v) { return (v * 100).toFixed(v < 0.2 ? 1 : 0) + "%"; }
+function mean(a) { return a.length ? a.reduce(function (x, y) { return x + y; }, 0) / a.length : 0; }
+function worst(list) { return ["fail","todo","check","pass"].find(function (w) { return list.indexOf(w) >= 0; }) || "none"; }
+
+/* ── READING THE CONTROLLER ── */
+function readPads() {
+  try { return Array.prototype.filter.call(navigator.getGamepads(), function (p) { return p && p.connected; }); }
+  catch (e) { return null; }
+}
+function standard(pad) { return !!pad && pad.mapping === "standard"; }
+var RIGHT_PAIRS = [[2,5],[2,3],[3,4],null];   // where unusual pads put the right stick
+function rightAxes(pad) {
+  if (standard(pad)) return [2,3];
+  var choices = RIGHT_PAIRS.filter(function (p) { return !p || p[1] < pad.axes.length; });
+  return choices[S.pair % choices.length];
+}
+function sticks(pad) {
+  var r = rightAxes(pad);
+  function at(a) { return a && a[1] < pad.axes.length ? {x:pad.axes[a[0]], y:pad.axes[a[1]]} : null; }
+  return {L:at([0,1]), R:at(r)};
+}
+function dist(p) { return Math.hypot(p.x, p.y); }
+
+function frame(now) {
+  requestAnimationFrame(frame);
+  if (!usesPad()) { lastFrame = now; return; }
+  var pads = readPads(), pad = null;
+  if (pads) {
+    // Follow whichever controller was pressed last until a test is under way.
+    if (S.step === "setup" || padIndex === null) pads.forEach(function (p) { if (p.buttons.some(function (b) { return b.pressed; })) padIndex = p.index; });
+    pad = pads.find(function (p) { return p.index === padIndex; }) || null;
+    if (!pad && pads.length && (S.step === "setup" || !lastPad || pads.length === 1)) { pad = pads[0]; padIndex = pad.index; }
+  }
+  // Unplugged, or the page was out of sight: a timed check has a hole in it, so it must start again.
+  if (!pad && lastPad || now - lastFrame > 1000) stopTimed();
+  lastFrame = now;
+  if (!pad && lastPad && S.step !== "setup" && S.step !== "result") S.drops++;
+  var changed = (pad && pad.id) !== (lastPad && lastPad.id);
+  lastPad = pad;
+  if (changed) { showConn(); if (S.step !== "hand" && S.step !== "result") draw(); else drawNav(); }
+  if (pad && S.kind && S.step !== "result") track(pad, now);
+}
+
+function stopTimed() {
+  if (S.drift.phase === "rest") { S.drift = newDrift(); draw(); }
+  if (S.steady.state === "rest") { S.steady = {state:"idle"}; draw(); }
+  if (S.play.state === "watch") { var z = S.play.zone; S.play = newPlay(); S.play.zone = z; draw(); }
+}
+
+function track(pad, now) {
+  var before = JSON.stringify(marks());
+  if (S.step !== "setup") {
+    pad.buttons.forEach(function (b, i) {
+      var r = S.btn[i] || (S.btn[i] = {seen:false, up:false, down:false});
+      if (b.pressed) r.seen = true; else if (r.seen) r.up = true;
+      r.down = b.pressed;
+    });
+    if (standard(pad)) [6,7].forEach(function (i) {
+      var v = pad.buttons[i] ? pad.buttons[i].value : 0, t = S.trig[i] || (S.trig[i] = {max:0, rest:null, now:0});
+      t.now = v;
+      if (v > t.max) t.max = v;
+      if (t.max > 0.5) t.rest = v > 0.5 ? null : (t.rest === null ? v : Math.min(t.rest, v));
+    });
+  }
+  var st = sticks(pad);
+  if (S.step === "drift") trackDrift(st, now);
+  if (S.step === "play") trackPlay(st, now);
+  if (S.step === "range") trackRange(st);
+  if (S.cat === "wheels") trackAxes(pad, now);
+  live(pad, st);
+  if (JSON.stringify(marks()) !== before) drawNav();
+}
+
+/* Drift: first the sticks at rest, then where each one lands after being pushed up, right, down and left. */
+var DIRS = ["right","down","left","up"], ARROW = {up:"▲", right:"▶", down:"▼", left:"◀"}, HIST = 6000;
+function dirOf(p) { return DIRS[Math.round(Math.atan2(p.y, p.x) / (Math.PI / 2) + 4) % 4]; }
+function average(a) { return {x:mean(a.map(function (p) { return p.x; })), y:mean(a.map(function (p) { return p.y; }))}; }
+function active(st) { return ["L","R"].filter(function (k) { return st[k]; }); }
+function trackDrift(st, now) {
+  var d = S.drift;
+  active(st).forEach(function (k) {
+    var h = d.hist[k]; h.push({t:now, x:st[k].x, y:st[k].y});
+    while (h.length && now - h[0].t > HIST) h.shift();
+  });
+  if (d.phase === "rest") {
+    var t = now - d.t0, left = Math.ceil((5200 - t) / 1000);
+    if (t > 1200) active(st).forEach(function (k) { d[k].samples.push({x:st[k].x, y:st[k].y}); });
+    if (t > 5200) {
+      d.rest = {};
+      active(st).forEach(function (k) {
+        var a = d[k].samples, r = a.map(dist), c = average(a);
+        d.rest[k] = {x:c.x, y:c.y, r:mean(r), shake:2 * Math.max.apply(null, a.map(function (p) { return Math.hypot(p.x - c.x, p.y - c.y); }))};
+        if (Math.max.apply(null, r) - Math.min.apply(null, r) > 0.3) d.moved = true;
+      });
+      var stuck = active(st).some(function (k) { return d.rest[k].r > 0.4; });
+      setPhase(d.moved || stuck ? "done" : "snap");
+    } else if (left !== d.left) { d.left = left; draw(); }
+  } else if (d.phase === "snap") {
+    active(st).forEach(function (k) {
+      var q = d[k], p = st[k], r = dist(p);
+      if (r > 0.7) { if (!q.away || r > q.far) { q.far = r; q.dir = dirOf(p); } q.away = true; q.back = 0; q.hold = []; }
+      else if (q.away && r > 0.5) { q.back = 0; q.hold = []; }
+      else if (q.away) {
+        if (!q.back) q.back = now;
+        if (now - q.back > 350) q.hold.push({x:p.x, y:p.y});     // let it settle first
+        if (now - q.back > 850 && q.hold.length) {
+          var c = average(q.hold), was = q.land[q.dir];
+          c.r = mean(q.hold.map(dist));
+          if (!was || c.r > was.r) q.land[q.dir] = c;             // keep the worst landing from each direction
+          q.away = false; q.far = 0; q.hold = [];
+          if (active(st).every(function (n) { return Object.keys(d[n].land).length === 4; })) setPhase("done"); else draw();
+        }
+      }
+    });
+  }
+}
+function setPhase(p) { S.drift.phase = p; draw(); }
+
+/* In use: the left stick moves a keyboard highlight and the right stick turns a view, as in a game.
+   Then 20 seconds untouched. Anything that moves by itself is drift the customer would see. */
+var KEYS = ["1234567890","qwertyuiop","asdfghjkl'","zxcvbnm,.?"], WATCH = 20000;
+function pushed(p, zone) {   // what a game sees once it ignores small movements
+  var r = Math.min(dist(p), 1); if (r <= zone) return {x:0, y:0, r:0};
+  var f = (r - zone) / (1 - zone) / r; return {x:p.x * f, y:p.y * f, r:(r - zone) / (1 - zone)};
+}
+function trackPlay(st, now) {
+  var g = S.play, dt = g.last ? Math.min(now - g.last, 100) : 0; g.last = now;
+  if (st.L) {
+    var a = pushed(st.L, g.zone); g.wait -= dt;
+    if (!a.r) g.wait = 0;
+    else if (g.wait <= 0) {
+      var w = {right:[0,1], left:[0,-1], up:[-1,0], down:[1,0]}[dirOf(a)];
+      g.key = [(g.key[0] + w[0] + KEYS.length) % KEYS.length, (g.key[1] + w[1] + 10) % 10];
+      g.wait = 700 - 580 * Math.min(1, a.r * 2); g.moved++;
+    }
+  }
+  if (st.R) { var b = pushed(st.R, g.zone); g.turn[0] += b.x * dt * 0.18; g.turn[1] += b.y * dt * 0.18; }
+  if (g.state !== "watch") return;
+  active(st).forEach(function (k) {
+    var q = g[k], v = dist(st[k]);
+    if (v > 0.7) g.pushed = true;
+    [["check",LIMITS.driftPass],["fail",LIMITS.driftFail]].forEach(function (l) {
+      q["run" + l[0]] = v > l[1] ? (q["run" + l[0]] || 0) + dt : 0;
+      q.longest[l[0]] = Math.max(q.longest[l[0]], q["run" + l[0]]);
+    });
+    if (v > q.over) { q.over = v; q.x = st[k].x; q.y = st[k].y; }
+  });
+  var left = Math.ceil((WATCH - (now - g.t0)) / 1000);
+  if (g.pushed || now - g.t0 > WATCH) { g.state = "done"; draw(); }
+  else if (left !== g.left) { g.left = left; draw(); }
+}
+function judgePlay() {
+  var g = S.play, out = [], list = [];
+  if (g.state !== "done") return {mark:"todo", text:"Not finished"};
+  if (g.pushed) return {mark:"todo", text:"A stick was pushed during the hands-off check. Run it again"};
+  (hasRight() ? ["L","R"] : ["L"]).forEach(function (k) {
+    var q = g[k], m = q.longest.fail > 300 ? "fail" : q.longest.check > 300 ? "check" : "pass";
+    list.push(m);
+    out.push((k === "L" ? "Left" : "Right") + (m === "pass" ? " stayed still" : " moved " + dirOf(q) + " by itself, up to " + pct(q.over)));
+  });
+  return {mark:worst(list), text:out.join(". ")};
+}
+
+/* Range: the furthest point reached in each of 36 directions. */
+function trackRange(st) {
+  ["L","R"].forEach(function (k) {
+    if (!st[k]) { S.last[k] = null; return; }
+    var r = Math.min(dist(st[k]), 1), a = Math.floor(((Math.atan2(st[k].y, st[k].x) / (2 * Math.PI) + 1) % 1) * SECTORS) % SECTORS;
+    var was = S.last[k];
+    if (r > 0.5) {
+      S.range[k][a] = Math.max(S.range[k][a], r);
+      if (was) {   // a fast roll can jump a direction between two readings: fill the short gap
+        var gap = (a - was.a + SECTORS) % SECTORS, dir = gap <= SECTORS / 2 ? 1 : -1, n = dir > 0 ? gap : SECTORS - gap;
+        if (n < 7) for (var i = 1; i < n; i++) { var s = (was.a + dir * i + SECTORS) % SECTORS; S.range[k][s] = Math.max(S.range[k][s], Math.min(r, was.r)); }
+      }
+      S.last[k] = {a:a, r:r};
+    } else S.last[k] = null;
+  });
+}
+
+/* ── JUDGING ── each returns {mark, text}. */
+function judges() { return {buttons:judgeButtons, triggers:judgeTriggers, drift:judgeDrift, play:judgePlay, range:judgeRange, rumble:judgeRumble, hand:judgeHand,
+  axes:judgeAxes, dirs:judgeDirs, keys:judgeKeys, mbtn:judgeMouseButtons, mclick:judgeClicks, mwheel:judgeWheel,
+  mmove:function () { return judgeAsk(["move"]); }, sides:function () { return judgeAsk(["side","loud"]); }, crackle:function () { return judgeAsk(["crackle"]); }, pitch:function () { return judgeAsk(["low","high"]); }}; }
+function kind() { return KINDS.find(function (k) { return k.id === S.kind; }); }
+function hasRight() { return !lastPad || !!rightAxes(lastPad); }
+function judgeButtons() {
+  var k = kind();
+  if (numbered()) {
+    var n = Object.keys(S.btn).filter(function (i) { return S.btn[i].seen; }).length;
+    if (S.allLit === null) return {mark:"todo", text:n + " different buttons pressed so far"};
+    return S.allLit ? {mark:"pass", text:n + " buttons responded, confirmed by hand"} : {mark:"fail", text:"A button didn't respond"};
+  }
+  var need = [], miss = [], stuck = [], unsure = [];
+  for (var i = 0; i < k.count; i++) {
+    var r = S.btn[i], there = !lastPad || i < lastPad.buttons.length;
+    if (k.optional.indexOf(i) >= 0 || !there) { if (!r || !r.seen) unsure.push(k.names[i]); }
+    else { need.push(i); if (!r || !r.seen) miss.push(k.names[i]); }
+    if (r && r.seen && r.down) stuck.push(k.names[i]);
+  }
+  var extra = unsure.length ? " Not seen, check by hand: " + unsure.join(", ") + "." : "";
+  if (miss.length === need.length) return {mark:"todo", text:"No buttons pressed yet"};
+  if (stuck.length && S.step !== "buttons") return {mark:"fail", text:"Still held down: " + stuck.join(", ") + "." + extra};
+  if (miss.length) return {mark:S.gaveUp ? "fail" : "todo", text:(S.gaveUp ? "No response: " : "Still to press: ") + miss.join(", ") + "." + extra};
+  return {mark:"pass", text:"All " + need.length + " buttons responded." + extra};
+}
+function judgeTriggers() {
+  var k = kind();
+  if (k.digital) return {mark:"none", text:"This controller's triggers are on/off, so they're covered by Buttons"};
+  if (lastPad && !standard(lastPad) || S.odd) return {mark:"none", text:"Can't be measured on this controller. Check by hand"};
+  var marks = [], out = [];
+  [6,7].forEach(function (i) {
+    var t = S.trig[i];
+    if (!t || t.max < 0.05) { marks.push("todo"); out.push(k.names[i] + " not squeezed"); return; }
+    var ok = t.max >= LIMITS.triggerFull && t.rest !== null && t.rest <= LIMITS.triggerRest;
+    marks.push(ok ? "pass" : t.max < 0.5 ? "fail" : "check");
+    out.push(k.names[i] + " reached " + pct(t.max) + (t.rest === null ? ", not released" : ", rests at " + pct(t.rest)));
+  });
+  return {mark:worst(marks), text:out.join(". ")};
+}
+function driftOf(k) {   // the worst place this stick came to rest
+  var d = S.drift; if (!d.rest || !d.rest[k]) return null;
+  return Object.keys(d[k].land).map(function (n) { return d[k].land[n]; }).concat(d.rest[k]).sort(function (a, b) { return b.r - a.r; })[0];
+}
+function judgeStick(k) {
+  var w = driftOf(k); if (!w) return null;
+  var shaky = S.drift.rest[k].shake > LIMITS.shake;
+  return {mark:w.r > LIMITS.driftFail ? "fail" : w.r > LIMITS.driftPass || shaky ? "check" : "pass",
+    text:pct(w.r) + " off centre" + (w.r > LIMITS.driftPass ? ", pulls " + dirOf(w) : "") + (shaky ? ", unsteady" : "")};
+}
+function judgeDrift() {
+  var d = S.drift;
+  if (d.phase !== "done") return {mark:"todo", text:"Not finished"};
+  if (d.moved) return {mark:"todo", text:"A stick moved while it should have been resting. Run it again"};
+  var out = [], marks = [];
+  ["L","R"].forEach(function (k) { var j = judgeStick(k); if (j) { marks.push(j.mark); out.push((k === "L" ? "Left " : "Right ") + j.text); } });
+  if (d.cut) { marks.push("check"); out.push("push-and-release not finished"); }
+  return {mark:worst(marks), text:out.join(". ")};
+}
+function judgeRange() {
+  var out = [], marks = [];
+  (hasRight() ? ["L","R"] : ["L"]).forEach(function (k) {
+    var a = S.range[k], n = a.filter(Boolean).length, low = Math.min.apply(null, a), name = k === "L" ? "Left" : "Right";
+    if (n < SECTORS) { marks.push(S.rangeEnd && n ? "fail" : "todo"); out.push(name + " covered " + Math.round(n / SECTORS * 100) + "% of the circle"); return; }
+    marks.push(low < LIMITS.rangeFail ? "fail" : low < LIMITS.rangePass ? "check" : "pass");
+    out.push(name + " reaches at least " + pct(low) + " all round");
+  });
+  return {mark:worst(marks), text:out.join(". ")};
+}
+function judgeRumble() {
+  return {yes:{mark:"pass",text:"Both sides felt"}, one:{mark:"fail",text:"Only one side worked"}, no:{mark:"fail",text:"No rumble felt"}, na:{mark:"none",text:"Not tested or not fitted"}}[S.rumble] || {mark:"todo", text:"Not answered"};
+}
+function handList() { return (kind().manual || []).concat(test().manual); }
+function judgeHand() {
+  var bad = [], left = [];
+  handList().forEach(function (n) { if (S.hand[n] === "bad") bad.push(n); else if (!S.hand[n]) left.push(n); });
+  var text = (bad.length ? "Problem: " + bad.join(", ") + ". " : "") + (left.length ? "Not checked: " + left.join(", ") + "." : bad.length ? "" : "All fine");
+  return {mark:bad.length ? "check" : left.length === handList().length ? "none" : left.length ? "part" : "pass", text:text.trim()};
+}
+function marks() {
+  if (!S.kind) return {};
+  var judge = judges(), out = {};
+  steps().slice(1, -1).forEach(function (s) { out[s[0]] = judge[s[0]](); });
+  return out;
+}
+function verdict() {
+  var m = marks(), list = Object.keys(m).map(function (k) { return m[k].mark; });
+  if (S.drops) list.push("check");
+  return worst(list);
+}
+var VERDICT = {pass:"Passed", check:"Works, but needs a look", fail:"Failed", todo:"Not finished"};
+
+/* ── DRAWING THE PAGE ── */
+function showConn() {
+  var c = $("conn");
+  $("back").hidden = !S.cat; c.hidden = !usesPad(); $("warn").hidden = !usesPad() || !blocked;
+  c.className = lastPad ? "on" : "";
+  c.textContent = lastPad ? "Connected: " + niceName(lastPad) : S.step === "setup" ? "Nothing yet. Plug it in and press any button" : "Unplugged. Check the cable, then press a button";
+}
+function niceName(pad) { return pad.id.replace(/\(.*\)\s*$/, "").trim() || pad.id; }
+function drawNav() {
+  if (!S.cat || test().plug) return;
+  var m = marks();
+  $("nav").innerHTML = steps().map(function (s) {
+    var j = m[s[0]], here = S.step === s[0];
+    return "<button type='button' data-step='" + s[0] + "'" + (here ? " aria-current='step'" : "") + (!S.kind && s[0] !== "setup" ? " disabled" : "") + "><span>" + s[1] + "</span>" +
+      (j && j.mark !== "todo" ? "<span class='tag " + (j.mark === "none" || j.mark === "part" ? "todo" : j.mark) + "'>" + WORDS[j.mark] + "</span>" : "") + "</button>";
+  }).join("");
+}
+function foot(extra, last) {
+  return "<div class='foot'>" + (extra || "") + (last ? "" : "<button type='button' class='btn main next' data-act='next'>Next</button>") + "</div>";
+}
+function draw() {
+  var list = !S.cat || S.step === "setup" || S.step === "plug";
+  $("wrap").classList.toggle("list", list); $("nav").hidden = list;   // the list has the page to itself
+  drawNav(); $("main").innerHTML = VIEWS[S.step](); if (usesPad() && lastPad && S.kind) live(lastPad, sticks(lastPad));
+  if (S.cat === "keys") liveKeys();
+  if (S.cat === "mice") liveMouse();
+}
+
+var VIEWS = {
+  home: function () {
+    return "<h2>What are you testing?</h2><div class='kinds'>" + Object.keys(TESTS).map(function (id) {
+      return "<button type='button' class='kind' data-cat='" + id + "'><b>" + TESTS[id].name + "</b><span>" + TESTS[id].tip + "</span></button>"; }).join("") + "</div>" +
+      (HERE ? "<div class='foot'>" + (HERE.os === "windows" ? "<button type='button' class='btn' data-act='settings'>" + (HERE.installed ? "Settings" : "Set up this shop computer") + "</button>" : "") +
+        (HERE.installed ? "" : "<button type='button' class='btn' data-act='quit'>Close COLE Tester</button>") + "<span class='muted'>COLE Tester " + esc(HERE.version) + "</span></div>" : "");
+  },
+  setup: function () {
+    var ready = S.kind && (!usesPad() || lastPad);
+    return "<h2>" + test().name + "</h2><p class='muted'>" + test().how + "</p>" +
+      "<div class='kinds'>" + KINDS.filter(function (k) { return k.cat === S.cat; }).map(function (k) {
+        var seen = lastPad && k.match && k.match.test(lastPad.id);
+        return "<button type='button' class='kind' data-kind='" + k.id + "' aria-pressed='" + (S.kind === k.id) + "'><b>" + esc(k.name) + "</b><span>" + esc(k.tip) + "</span>" +
+          (seen ? "<br><span class='seen'>" + (k.match === XBOX_ID ? "Xbox controller plugged in" : "Plugged in now") + "</span>" : "") + "</button>";
+      }).join("") + "</div>" +
+      "<div class='foot'><button type='button' class='btn main next' data-act='next'" + (ready ? "" : " disabled") + ">Start testing</button></div>";
+  },
+  buttons: function () {
+    if (numbered()) {
+      return "<h2>Press every button once</h2><p>These buttons are numbered, as the browser can't tell which is which. Press each one and check a new number lights up.</p>" +
+        "<div class='nums'>" + (lastPad ? lastPad.buttons : []).map(function (b, i) { return "<div id='b" + i + "'>" + (i + 1) + "</div>"; }).join("") + "</div>" +
+        "<p class='muted'>A D-pad or hat switch often shows no number. Check it by hand.</p>" +
+        "<h3>Did every button light up?</h3>" + pick("alllit", [["yes","Yes"],["no","No"]], S.allLit === null ? "" : S.allLit ? "yes" : "no") + foot(again("buttons"));
+    }
+    return "<h2>Press every button once</h2><p>Include the triggers and click both sticks in. Yellow means held down now, green means it responded.</p>" + padSvg() +
+      "<p id='btxt' aria-live='polite'></p>" + foot("<button type='button' class='btn' data-act='giveup'>The rest don't respond</button>" + again("buttons"));
+  },
+  triggers: function () {
+    var k = kind(), j = judgeTriggers();
+    if (j.mark === "none") return "<h2>Triggers</h2><p class='say'>" + esc(j.text) + ".</p>" + foot();
+    return "<h2>Squeeze each trigger fully, then let go</h2><p>It should fill to 100% and fall back to 0% smoothly.</p>" +
+      [6,7].map(function (i) { return "<h3>" + esc(k.names[i]) + " <span class='big' id='tv" + i + "'>0%</span></h3><div class='bar'><i id='t" + i + "'></i></div><p class='muted' id='tt" + i + "'></p>"; }).join("") + foot(again("triggers"));
+  },
+  drift: function () {
+    var d = S.drift, j = d.phase === "done" ? judgeDrift() : null, say = {
+      idle:"Put the controller down flat and take your hands off the sticks.",
+      rest:"Hands off. Measuring for " + d.left + (d.left === 1 ? " second" : " seconds"),
+      snap:"Push each stick up, right, down and left. Let it snap back and wait for the arrow to turn green."}[d.phase];
+    if (j) say = d.moved ? j.text + "." : {pass:"No drift found.", check:"Some drift. See below.", fail:"This controller drifts.", todo:""}[j.mark];
+    return "<h2>Stick drift</h2><p>Zoomed in on the centre of each stick. Inside the green ring is a pass, and outside the red ring is a fail.</p>" +
+      "<p class='say' aria-live='polite'>" + (j ? "<span class='tag " + j.mark + "'>" + WORDS[j.mark] + "</span> " : "") + esc(say) + "</p>" + driftPair() +
+      foot((d.phase === "idle" ? "<button type='button' class='btn main' data-act='drift'>Start the drift test</button>" : d.phase === "done" ? "<button type='button' class='btn' data-act='drift'>Run it again</button>" : "") +
+        (d.phase === "snap" ? "<button type='button' class='btn' data-act='driftcut'>Stop here</button>" : "") + pairBtn());
+  },
+  play: function () {
+    var g = S.play, j = g.state === "done" ? judgePlay() : null, two = hasRight();
+    var say = j ? j.text + "." : g.state === "watch" ? "Hands off! Nothing should move. " + g.left + (g.left === 1 ? " second" : " seconds") + " left" :
+      "Try the sticks first, then put the controller down and start the hands-off check.";
+    return "<h2>In use</h2><p>This is what a customer would see. If anything moves while nobody is touching the controller, it's drifting.</p>" +
+      "<p class='say' aria-live='polite'>" + (j ? "<span class='tag " + j.mark + "'>" + WORDS[j.mark] + "</span> " : "") + esc(say) + "</p><div class='two'>" +
+      "<div class='stick'><h3>Left stick: typing</h3><div class='keys' aria-hidden='true'>" + KEYS.map(function (row, y) { return row.split("").map(function (c, x) { return "<span id='k" + y + "_" + x + "'>" + esc(c) + "</span>"; }).join(""); }).join("") + "</div><output id='oL'></output></div>" +
+      (two ? "<div class='stick'><h3>Right stick: looking around</h3><svg class='view' viewBox='-150 -84 300 168' aria-hidden='true'><rect x='-150' y='-84' width='300' height='168' fill='#CFE0E8'/><g id='scene'></g>" +
+        "<path d='M-14 0H-4M4 0H14M0-14V-4M0 4V14' stroke='#A02820' stroke-width='2.5'/></svg><output id='oR'></output></div>" : "") + "</div>" +
+      "<h3 style='margin-top:20px'>How much small movement should the game ignore?</h3>" + pick("zone", [["0.05","A little (5%)"],["0.1","Some (10%)"],["0.2","A lot (20%)"]], String(g.zone)) +
+      "<p class='muted' style='margin-top:8px'>Games differ, which is why a controller can seem fine in one and drift in another. This only changes the pictures, not the result.</p>" +
+      foot("<button type='button' class='btn" + (g.state === "free" ? " main" : "") + "' data-act='watch'>" + (g.state === "free" ? "Start hands-off check" : "Start again") + "</button>" + pairBtn());
+  },
+  range: function () {
+    return "<h2>Roll each stick around the edge</h2><p>Go slowly, twice round, keeping it pushed against the rim. The filled shape should reach the outer ring everywhere.</p>" + stickPair() +
+      "<p id='rtxt' aria-live='polite'></p>" + foot("<button type='button' class='btn' data-act='rangeend'>It can't reach all round</button>" + again("range") + pairBtn());
+  },
+  rumble: function () {
+    var can = lastPad && lastPad.vibrationActuator;
+    return "<h2>Rumble</h2><p>" + (can ? "Hold the controller and try each side. Each buzz lasts about a second." : "This browser can't rumble this controller. If it should have rumble, check it on a console.") + "</p>" +
+      "<div class='row'><button type='button' class='btn' data-rumble='L'" + (can ? "" : " disabled") + ">Rumble left side</button><button type='button' class='btn' data-rumble='R'" + (can ? "" : " disabled") + ">Rumble right side</button></div>" +
+      "<p id='rmsg' class='muted' role='status'></p><h3>What did you feel?</h3>" + pick("rumble", [["yes","Both sides"],["one","Only one side"],["no","Nothing"],["na","Can't test"]], S.rumble) + foot();
+  },
+  hand: function () {
+    return "<h2>Hand checks</h2><p>The browser can't test these. Leave anything you haven't looked at as it is.</p><ul class='lines'>" + handList().map(function (n) {
+      return "<li><span>" + esc(n) + "</span>" + pick("hand:" + n, [["ok","Fine"],["bad","Problem"]], S.hand[n]) + "</li>"; }).join("") + "</ul>" +
+      "<label>Notes<textarea id='note' placeholder='e.g. left grip worn'>" + esc(S.note) + "</textarea></label>" + foot();
+  },
+  result: function () {
+    var m = marks(), v = verdict();
+    return "<div class='verdict " + v + "'>" + VERDICT[v] + "</div><p>" + esc(kind().name) + "</p><ul class='lines'>" +
+      steps().slice(1, -1).map(function (s) { var j = m[s[0]]; return "<li><b>" + s[1] + "</b><span class='tag " + (j.mark === "none" || j.mark === "part" ? "todo" : j.mark) + "'>" + WORDS[j.mark] + "</span><small>" + esc(j.text) + "</small></li>"; }).join("") +
+      (S.drops ? "<li><b>Connection</b><span class='tag check'>Check</span><small>Lost contact " + S.drops + (S.drops === 1 ? " time" : " times") + " during the test. Try another cable before blaming the socket</small></li>" : "") + "</ul>" +
+      (S.note ? "<p><b>Notes:</b> " + esc(S.note) + "</p>" : "") +
+      "<p class='muted'>COLE doesn't save this. Copy it if you want to keep it.</p>" +
+      foot("<button type='button' class='btn main' data-act='copy'>Copy result</button><button type='button' class='btn' data-act='new'>Test another " + test().one + "</button><span id='copied' role='status'></span>", true);
+  }
+};
+function again(what) { return "<button type='button' class='btn' data-reset='" + what + "'>Start this step again</button>"; }
+function pairBtn() { return lastPad && !standard(lastPad) ? "<button type='button' class='btn' data-act='pair'>Right stick not moving? Try another reading</button>" : ""; }
+function pick(name, options, value) {
+  return "<div class='pick'>" + options.map(function (o) { return "<button type='button' data-pick='" + esc(name) + "' data-value='" + o[0] + "' aria-pressed='" + (value === o[0]) + "'>" + o[1] + "</button>"; }).join("") + "</div>";
+}
+function stickPair() {
+  return "<div class='two'>" + (hasRight() ? ["L","R"] : ["L"]).map(function (k) {
+    return "<div class='stick'><h3>" + (k === "L" ? "Left stick" : "Right stick") + "</h3><svg viewBox='-115 -115 230 230' aria-hidden='true'>" +
+      "<circle r='100' fill='#fff' stroke='rgba(40,30,10,.45)' stroke-width='2'/><path id='p" + k + "' fill='#BFDDBF' stroke='#1A7A35' stroke-width='1.5'/>" +
+      "<path d='M-100 0H100M0-100V100' stroke='rgba(40,30,10,.18)'/><circle id='d" + k + "' r='7' fill='#1C1A16' visibility='hidden'/></svg><br><output id='o" + k + "'></output></div>";
+  }).join("") + "</div>";
+}
+/* The drift view: a zoomed-in dial (its edge is 20% of the stick's travel) and a graph of the last few seconds. */
+var ZOOM = 0.2;
+function onDial(p) { var f = 100 / Math.max(ZOOM, dist(p)); return {x:p.x * f, y:p.y * f}; }
+function driftPair() {
+  var d = S.drift, g = LIMITS.driftPass / ZOOM * 100, b = LIMITS.driftFail / ZOOM * 100;
+  return "<div class='two'>" + (hasRight() ? ["L","R"] : ["L"]).map(function (k) {
+    var j = d.phase === "done" && !d.moved ? judgeStick(k) : null, land = d[k].land;
+    var arrows = [["up",0,-116],["right",116,0],["down",0,116],["left",-116,0]].map(function (a) {
+      return "<text x='" + a[1] + "' y='" + a[2] + "' class='arrow" + (land[a[0]] ? " got" : "") + "'>" + ARROW[a[0]] + "</text>"; }).join("");
+    var marksOn = Object.keys(land).map(function (n) { var q = onDial(land[n]); return "<circle cx='" + q.x + "' cy='" + q.y + "' r='7' class='landed'/>"; }).join("");
+    return "<div class='stick drift'><h3>" + (k === "L" ? "Left stick" : "Right stick") + "</h3>" +
+      "<svg viewBox='-130 -130 260 260' aria-hidden='true'><circle r='100' fill='" + "#F2DAD5'/><circle r='" + b + "' fill='#F9EBCB' stroke='#A02820' stroke-width='1.5'/><circle r='" + g + "' fill='#DDEBDC' stroke='#1A7A35' stroke-width='1.5'/>" +
+      "<circle r='100' fill='none' stroke='rgba(40,30,10,.45)' stroke-width='2'/><path d='M-100 0H100M0-100V100' stroke='rgba(40,30,10,.2)'/>" + arrows +
+      "<polyline id='tr" + k + "' class='trail'/>" + marksOn + "<circle id='d" + k + "' r='6' fill='#1C1A16' visibility='hidden'/></svg>" +
+      "<div class='now'><output id='o" + k + "'>–</output><span id='w" + k + "'></span></div>" +
+      "<svg class='graph' viewBox='0 0 300 80' preserveAspectRatio='none' aria-hidden='true'><rect width='300' height='80' fill='#F2DAD5'/><rect y='" + (80 - b * .8) + "' width='300' height='" + b * .8 + "' fill='#F9EBCB'/><rect y='" + (80 - g * .8) + "' width='300' height='" + g * .8 + "' fill='#DDEBDC'/><polyline id='g" + k + "' class='trail'/></svg><small class='muted'>Last 6 seconds</small>" +
+      (j ? "<p class='sum'><span class='tag " + j.mark + "'>" + WORDS[j.mark] + "</span> " + esc(j.text) + "</p><p class='muted'>Untouched: " + pct(d.rest[k].r) +
+        DIRS.slice().reverse().filter(function (n) { return land[n]; }).map(function (n) { return " · after " + n + ": " + pct(land[n].r); }).join("") + "</p>" : "") + "</div>";
+  }).join("") + "</div>";
+}
+/* A plain drawing: offset sticks (Xbox, Switch) or level sticks (PlayStation). */
+function padSvg() {
+  var k = kind(), o = k.layout === "offset", at = {};
+  var ls = o ? [142,122] : [195,196], rs = o ? [322,196] : [325,196], dp = o ? [198,196] : [130,124], fc = o ? [382,122] : [390,124];
+  [[0,0,28],[1,28,0],[2,-28,0],[3,0,-28]].forEach(function (f) { at[f[0]] = [fc[0] + f[1], fc[1] + f[2], 15]; });
+  [[12,0,-24],[13,0,24],[14,-24,0],[15,24,0]].forEach(function (f) { at[f[0]] = [dp[0] + f[1], dp[1] + f[2], 12]; });
+  at[10] = ls.concat(27); at[11] = rs.concat(27);
+  at[4] = [130,56,84,20]; at[6] = [130,28,72,26]; at[5] = [390,56,84,20]; at[7] = [390,28,72,26];
+  if (o) { at[8] = [222,104,46,20]; at[9] = [298,104,46,20]; at[16] = [260,78,46,20]; at[17] = [260,136,46,20]; }
+  else { at[8] = [184,84,46,18]; at[9] = [336,84,50,18]; at[16] = [260,196,40,22]; at[17] = [260,116,92,42]; }
+  var body = "M118 70 C80 72 60 110 48 170 C36 232 34 300 74 306 C112 310 128 262 160 246 L360 246 C392 262 408 310 446 306 C486 300 484 232 472 170 C460 110 440 72 402 70 Z";
+  var out = "<svg class='pad' viewBox='20 8 480 304' role='img' aria-label='Controller buttons'><path class='shell' d='" + body + "'/>";
+  for (var i = 0; i < k.count; i++) {
+    var p = at[i], n = SHORT[k.names[i]] || k.names[i], there = !lastPad || i < lastPad.buttons.length;
+    out += "<g id='b" + i + "' class='" + (there ? "" : "off") + "'><title>" + esc(k.names[i]) + "</title>" +
+      (p.length === 4 ? "<rect class='k' x='" + (p[0] - p[2] / 2) + "' y='" + (p[1] - p[3] / 2) + "' width='" + p[2] + "' height='" + p[3] + "' rx='8'/>" : "<circle class='k' cx='" + p[0] + "' cy='" + p[1] + "' r='" + p[2] + "'/>") +
+      "<text x='" + p[0] + "' y='" + p[1] + "'>" + esc(n) + "</text></g>";
+  }
+  return out + "</svg>";
+}
+/* The view the right stick turns: ground, posts and targets that slide past and repeat. */
+function scene(turn) {
+  var px = turn[0] * 3, py = Math.max(-60, Math.min(60, turn[1] * 3)), out = "<rect x='-150' y='" + (14 - py) + "' width='300' height='400' fill='#B9C7A4'/>";
+  for (var i = -3; i <= 3; i++) {
+    var n = Math.round(px / 75) + i, x = n * 75 - px, y = 14 - py;
+    out += n % 2 ? "<rect x='" + (x - 6) + "' y='" + (y - 46) + "' width='12' height='56' fill='#7C6A50'/>" :
+      "<circle cx='" + x + "' cy='" + (y - 14) + "' r='17' fill='#fff' stroke='#1C1A16' stroke-width='2'/><circle cx='" + x + "' cy='" + (y - 14) + "' r='7' fill='#A02820'/>";
+  }
+  return out;
+}
+/* Moves what's on screen, without redrawing the step. */
+function live(pad, st) {
+  if (S.step === "buttons") {
+    pad.buttons.forEach(function (b, i) {
+      var el = $("b" + i), r = S.btn[i]; if (!el) return;
+      el.classList.toggle("down", b.pressed); el.classList.toggle("done", !!(r && r.up && !b.pressed));
+    });
+    if ($("btxt")) { var t = judgeButtons().text; if ($("btxt").textContent !== t) $("btxt").textContent = t; }
+  } else if (S.step === "axes") {
+    axisList(pad).forEach(function (a) {
+      var q = S.ax[a.id]; if (!q || !$("n" + a.id)) return;
+      $("n" + a.id).style.left = (a.v + 1) * 50 + "%"; $("r" + a.id).style.left = (q.lo + 1) * 50 + "%"; $("r" + a.id).style.width = (q.hi - q.lo) * 50 + "%";
+      $("v" + a.id).textContent = q.hi - q.lo > 0.2 ? "Covered " + pct((q.hi - q.lo) / 2) : "Not moved";
+    });
+  } else if (S.step === "triggers") {
+    [6,7].forEach(function (i) {
+      var t = S.trig[i]; if (!t || !$("t" + i)) return;
+      $("t" + i).style.width = t.now * 100 + "%"; $("tv" + i).textContent = Math.round(t.now * 100) + "%";
+      $("tt" + i).textContent = "Highest " + Math.round(t.max * 100) + "%" + (t.rest === null ? "" : ", rests at " + pct(t.rest));
+    });
+  } else if (S.step === "drift") {
+    active(st).forEach(function (k) {
+      if (!$("d" + k)) return;
+      var q = onDial(st[k]), v = dist(st[k]), h = S.drift.hist[k], end = h.length ? h[h.length - 1].t : 0;
+      $("d" + k).setAttribute("visibility", "visible"); $("d" + k).setAttribute("cx", q.x); $("d" + k).setAttribute("cy", q.y);
+      $("o" + k).textContent = pct(v);
+      $("w" + k).textContent = v < 0.01 ? "centred" : v > 0.5 ? "being pushed" : "to the " + {up:"top", down:"bottom", left:"left", right:"right"}[dirOf(st[k])];
+      $("tr" + k).setAttribute("points", h.filter(function (p) { return end - p.t < 1500; }).map(function (p) { var c = onDial(p); return c.x.toFixed(1) + "," + c.y.toFixed(1); }).join(" "));
+      $("g" + k).setAttribute("points", h.map(function (p) { return (300 - (end - p.t) / HIST * 300).toFixed(1) + "," + (80 - Math.min(dist(p) / ZOOM, 1) * 80).toFixed(1); }).join(" "));
+    });
+  } else if (S.step === "play") {
+    var g = S.play, on = document.querySelector(".keys .on"), key = $("k" + g.key[0] + "_" + g.key[1]);
+    if (key && on !== key) { if (on) on.classList.remove("on"); key.classList.add("on"); }
+    if ($("oL")) $("oL").textContent = "Moved " + g.moved + (g.moved === 1 ? " key" : " keys");
+    if ($("scene")) { $("scene").innerHTML = scene(g.turn); $("oR").textContent = "Turned " + Math.round(Math.abs(g.turn[0])) + "° " + (g.turn[0] < 0 ? "left" : "right") + ", " + Math.round(Math.abs(g.turn[1])) + "° " + (g.turn[1] < 0 ? "up" : "down"); }
+  } else if (S.step === "range") {
+    ["L","R"].forEach(function (k) {
+      var p = st[k], dot = $("d" + k); if (!p || !dot) return;
+      dot.setAttribute("visibility", "visible"); dot.setAttribute("cx", p.x * 100); dot.setAttribute("cy", p.y * 100);
+      $("o" + k).textContent = pct(dist(p)) + " from centre";
+      if ($("p" + k)) $("p" + k).setAttribute("d", S.range[k].map(function (r, i) {
+        if (!r) return ""; var a = i / SECTORS * 2 * Math.PI, b = (i + 1) / SECTORS * 2 * Math.PI, R = r * 100;
+        return "M0 0L" + R * Math.cos(a) + " " + R * Math.sin(a) + "L" + R * Math.cos(b) + " " + R * Math.sin(b) + "Z"; }).join(""));
+    });
+    if ($("rtxt")) { var q = judgeRange().text; if ($("rtxt").textContent !== q) $("rtxt").textContent = q; }
+  }
+}
+
+/* ── WHEELS AND STICKS ── every steering, pedal or lever reading as one bar from -1 to 1. */
+function axisList(pad) {
+  var out = [];
+  pad.axes.forEach(function (v, i) {
+    if (Math.abs(v) > 1.05) S.ax["hat"] = i;               // a hat switch, not a lever: it sits outside -1 to 1 at rest
+    if (S.ax.hat !== i) out.push({id:"a" + i, v:v});
+  });
+  if (standard(pad)) [6,7].forEach(function (i) { if (pad.buttons[i]) out.push({id:"b" + i, v:pad.buttons[i].value * 2 - 1}); });   // pedals sent as triggers
+  return out.map(function (a, n) { a.name = "Control " + (n + 1); return a; });
+}
+function trackAxes(pad, now) {
+  var list = axisList(pad), y = S.steady;
+  if (S.step === "dirs") trackDirs(pad);
+  if (S.step !== "axes") return;
+  list.forEach(function (a) {
+    var q = S.ax[a.id] || (S.ax[a.id] = {name:a.name, lo:a.v, hi:a.v, jumps:0, p:[a.v, a.v]});
+    q.lo = Math.min(q.lo, a.v); q.hi = Math.max(q.hi, a.v);
+    // Away and straight back within two readings: a worn sensor, since a hand can't do it.
+    if (Math.abs(q.p[1] - q.p[0]) > 0.15 && Math.abs(q.p[1] - a.v) > 0.15 && Math.abs(q.p[0] - a.v) < 0.05) q.jumps++;
+    q.p = [q.p[1], a.v];
+  });
+  if (y.state !== "rest") return;
+  var t = now - y.t0, left = Math.ceil((6000 - t) / 1000);
+  if (t > 1000) list.forEach(function (a) { y.lo[a.id] = Math.min(a.id in y.lo ? y.lo[a.id] : a.v, a.v); y.hi[a.id] = Math.max(a.id in y.hi ? y.hi[a.id] : a.v, a.v); });
+  if (t > 6000) { y.state = "done"; draw(); } else if (left !== y.left) { y.left = left; draw(); }
+}
+function judgeAxes() {
+  var ids = Object.keys(S.ax).filter(function (id) { return id !== "hat"; }), moved = ids.filter(function (id) { return S.ax[id].hi - S.ax[id].lo > 0.2; });
+  if (S.ans.moved === "no") return {mark:"fail", text:"A control didn't respond"};
+  if (!moved.length || !S.ans.moved) return {mark:"todo", text:moved.length + " controls have moved so far"};
+  if (S.steady.state !== "done") return {mark:"todo", text:"Hands-off check not done"};
+  var list = ["pass"], out = [moved.length + (moved.length === 1 ? " control responded" : " controls responded")];
+  moved.forEach(function (id) {
+    var q = S.ax[id], travel = (q.hi - q.lo) / 2, noise = (S.steady.hi[id] - S.steady.lo[id]) / 2;
+    if (travel < LIMITS.axisTravel) { list.push("check"); out.push(q.name + " covered only " + pct(travel) + " of its travel"); }
+    if (q.jumps > 2) { list.push("check"); out.push(q.name + " jumps about"); }
+    if (noise > LIMITS.axisNoise) { list.push(noise > LIMITS.axisNoiseFail ? "fail" : "check"); out.push(q.name + " moved " + pct(noise) + " while untouched"); }
+  });
+  return {mark:worst(list), text:out.join(". ")};
+}
+VIEWS.axes = function () {
+  var y = S.steady, car = S.kind === "wheel";
+  return "<h2>" + (car ? "Steering and pedals" : "Stick and levers") + "</h2><p>" + (car ? "Turn the wheel all the way left and right, then press each pedal all the way down." : "Push the stick all the way in every direction, twist it, and move each lever from end to end.") +
+    " Each one should move a bar smoothly from one end to the other.</p><ul class='lines'>" + (lastPad ? axisList(lastPad) : []).map(function (a) {
+      return "<li><span>" + a.name + "</span><output id='v" + a.id + "'></output><div class='axis' style='grid-column:1/-1'><i id='r" + a.id + "'></i><b id='n" + a.id + "'></b></div></li>"; }).join("") + "</ul>" +
+    "<p class='muted'>There can be spare bars that never move. That's normal.</p><h3>Did everything you moved have a bar?</h3>" + pick("ask:moved", [["yes","Yes"],["no","No, something didn't respond"]], S.ans.moved) +
+    "<h3 style='margin-top:20px'>Hands-off check</h3><p class='say' aria-live='polite'>" + (y.state === "rest" ? "Hands and feet off. " + y.left + (y.left === 1 ? " second" : " seconds") + " left" : y.state === "done" ? "Done. " + esc(judgeAxes().text) + "." : "Let go of everything, then press the button. Nothing should move for 5 seconds.") + "</p>" +
+    foot("<button type='button' class='btn' data-act='steady'>" + (y.state === "idle" ? "Start hands-off check" : "Check again") + "</button>" + again("axes"));
+};
+var COMPASS = [["▲",0,-80,"up"],["◥",60,-60,"up and right"],["▶",80,0,"right"],["◢",60,60,"down and right"],["▼",0,80,"down"],["◣",-60,60,"down and left"],["◀",-80,0,"left"],["◤",-60,-60,"up and left"]];
+function trackDirs(pad) {
+  var on = function (i) { return pad.buttons[i] && pad.buttons[i].pressed ? 1 : 0; }, x = 0, y = 0, h = pad.axes[S.ax.hat];
+  if (standard(pad)) { x = on(15) - on(14); y = on(13) - on(12); }
+  if (!x && !y && S.ax.hat !== 0 && S.ax.hat !== 1) { x = Math.round(pad.axes[0] || 0); y = Math.round(pad.axes[1] || 0); }
+  var at = x || y ? Math.round(Math.atan2(x, -y) / (Math.PI / 4) + 8) % 8 : h !== undefined && h <= 1.01 ? Math.round((h + 1) * 3.5) : null;
+  if (at !== null && !S.dirs[at]) { S.dirs[at] = true; draw(); }
+}
+function judgeDirs() {
+  var miss = COMPASS.filter(function (c, i) { return !S.dirs[i]; }).map(function (c) { return c[3]; });
+  if (!miss.length) return {mark:"pass", text:"All 8 directions responded"};
+  return {mark:S.cant && S.cant.dirs ? "fail" : "todo", text:(S.cant && S.cant.dirs ? "No response: " : "Still to push: ") + miss.join(", ")};
+}
+VIEWS.dirs = function () {
+  return "<h2>Push the stick all 8 ways</h2><p>Up, down, left, right and the four corners. Each arrow turns green when it responds.</p><svg class='wheel8' viewBox='-110 -110 220 220' aria-hidden='true'>" +
+    COMPASS.map(function (c, i) { return "<text x='" + c[1] + "' y='" + c[2] + "' class='" + (S.dirs[i] ? "got" : "") + "'>" + c[0] + "</text>"; }).join("") + "</svg><p aria-live='polite'>" + esc(judgeDirs().text) + ".</p>" +
+    foot("<button type='button' class='btn' data-act='cant'>The rest don't respond</button>" + again("dirs"));
+};
+
+/* ── KEYBOARDS ── UK layout. Each row: code:label:width, "_" for a gap. Positions are worked out from the widths. */
+var ROWS = {
+  f:"Escape:Esc _ F1:F1 F2:F2 F3:F3 F4:F4 _::.5 F5:F5 F6:F6 F7:F7 F8:F8 _::.5 F9:F9 F10:F10 F11:F11 F12:F12",
+  main:["Backquote:` Digit1:1 Digit2:2 Digit3:3 Digit4:4 Digit5:5 Digit6:6 Digit7:7 Digit8:8 Digit9:9 Digit0:0 Minus:- Equal:= Backspace:Backspace:2",
+    "Tab:Tab:1.5 KeyQ:Q KeyW:W KeyE:E KeyR:R KeyT:T KeyY:Y KeyU:U KeyI:I KeyO:O KeyP:P BracketLeft:[ BracketRight:] _::.25 Enter:Enter:1.25:2",
+    "CapsLock:Caps:1.75 KeyA:A KeyS:S KeyD:D KeyF:F KeyG:G KeyH:H KeyJ:J KeyK:K KeyL:L Semicolon:; Quote:' Backslash:#",
+    "ShiftLeft:Shift:1.25 IntlBackslash:\\ KeyZ:Z KeyX:X KeyC:C KeyV:V KeyB:B KeyN:N KeyM:M Comma:, Period:. Slash:/ ShiftRight:Shift:2.75",
+    "ControlLeft:Ctrl:1.25 MetaLeft:Win:1.25 AltLeft:Alt:1.25 Space:Space:6.25 AltRight:AltGr:1.25 MetaRight:Win:1.25 ContextMenu:Menu:1.25 ControlRight:Ctrl:1.25"],
+  nav:["PrintScreen:PrtSc ScrollLock:ScrLk Pause:Pause","Insert:Ins Home:Home PageUp:PgUp","Delete:Del End:End PageDown:PgDn","","_ ArrowUp:▲","ArrowLeft:◀ ArrowDown:▼ ArrowRight:▶"],
+  num:["","NumLock:Num NumpadDivide:/ NumpadMultiply:* NumpadSubtract:-","Numpad7:7 Numpad8:8 Numpad9:9 NumpadAdd:+:1:2","Numpad4:4 Numpad5:5 Numpad6:6","Numpad1:1 Numpad2:2 Numpad3:3 NumpadEnter:Enter:1:2","Numpad0:0:2 NumpadDecimal:."]
+};
+var IN_APP = /Electron/.test(navigator.userAgent);
+// Not on every keyboard, or kept by Windows: never a fail by themselves. In the COLE app F5 reloads COLE.
+var MAYBE = ["IntlBackslash","MetaLeft","MetaRight","ContextMenu","PrintScreen","ScrollLock","Pause"].concat(IN_APP ? ["F5"] : []);
+function keyList() {
+  var out = [], small = S.kind === "kbsmall";
+  function row(text, x, y) {
+    text.split(" ").forEach(function (t) { var p = t.split(":"), w = +p[2] || 1; if (p[0] && p[0] !== "_") out.push({code:p[0], label:p[1], x:x, y:y, w:w, h:+p[3] || 1}); x += w; });
+  }
+  if (small) row(ROWS.main[0].replace("Backquote:`", "Escape:Esc"), 0, 0); else { row(ROWS.f, 0, 0); row(ROWS.main[0], 0, 1.25); }
+  ROWS.main.slice(1).forEach(function (t, i) { row(t, 0, i + (small ? 1 : 2.25)); });
+  if (!small) ROWS.nav.forEach(function (t, i) { row(t, 15.25, i ? i + 0.25 : 0); });
+  if (S.kind === "kbfull") ROWS.num.forEach(function (t, i) { row(t, 18.5, i ? i + 0.25 : 0); });
+  return out;
+}
+function keyState(code) { return S.keys[code] || (S.keys[code] = {seen:false, down:false, up:-1e9, twice:0, gone:false}); }
+function keyName(k) { return (/^Numpad|^NumLock/.test(k.code) ? "number pad " : /Left$/.test(k.code) && /Shift|Control|Meta|Alt/.test(k.code) ? "left " : /Right$/.test(k.code) && /Shift|Control|Meta/.test(k.code) ? "right " : "") + (({"▲":"Up arrow","▼":"Down arrow","◀":"Left arrow","▶":"Right arrow"})[k.label] || k.label); }
+function judgeKeys() {
+  var miss = [], hand = [], stuck = [], twice = [], bad = 0, seen = 0;
+  keyList().forEach(function (k) {
+    var q = S.keys[k.code] || {};
+    if (q.gone) return;
+    if (q.seen) seen++; else (MAYBE.indexOf(k.code) >= 0 ? hand : miss).push(keyName(k));
+    if (q.down && S.step !== "keys") stuck.push(keyName(k));
+    if (q.twice) { twice.push(keyName(k)); bad = Math.max(bad, q.twice); }
+  });
+  if (!seen) return {mark:"todo", text:"No keys pressed yet"};
+  var list = ["pass"], out = [seen + " keys responded"];
+  if (stuck.length) { list.push("fail"); out.push("Stuck down: " + stuck.join(", ")); }
+  if (twice.length) { list.push(bad > 1 ? "fail" : "check"); out.push("Typed twice by itself: " + twice.join(", ")); }
+  if (miss.length) { list.push(S.gaveUp ? "fail" : "todo"); out.push(S.gaveUp ? "No response: " + miss.join(", ") : miss.length + (miss.length === 1 ? " key" : " keys") + " still to press" + (miss.length < 9 ? ": " + miss.join(", ") : "")); }
+  if (hand.length) out.push("Not seen, check by hand: " + hand.join(", "));
+  return {mark:worst(list), text:out.join(". ") + "."};
+}
+VIEWS.keys = function () {
+  var list = keyList(), W = S.kind === "kbfull" ? 22.5 : S.kind === "kbtkl" ? 18.25 : 15, H = S.kind === "kbsmall" ? 5 : 6.25;
+  return "<h2>Press every key once</h2><p>Yellow means held down now, green means it responded. If a key on the picture isn't on this keyboard, click it to cross it out.</p>" +
+    (IN_APP ? "<p><b>Leave F5 out.</b> In the COLE app it reloads COLE and you'd lose the test.</p>" : "") +
+    "<div class='kb' style='aspect-ratio:" + W + "/" + H + "'>" + list.map(function (k) {
+      return "<button type='button' tabindex='-1' id='k_" + k.code + "' data-key='" + k.code + "' aria-label='" + esc(keyName(k)) + "' style='left:" + k.x / W * 100 + "%;top:" + k.y / H * 100 + "%;width:calc(" + k.w / W * 100 + "% - 3px);height:calc(" + k.h / H * 100 + "% - 3px)'>" + esc(k.label) + "</button>"; }).join("") + "</div>" +
+    "<p id='ktxt' aria-live='polite'></p><p class='muted' id='klast'></p>" + foot("<button type='button' class='btn' data-act='giveup'>The rest don't respond</button>" + again("keys"));
+};
+function liveKeys() {
+  if (S.step !== "keys") return;
+  keyList().forEach(function (k) {
+    var q = S.keys[k.code] || {}, el = $("k_" + k.code);
+    if (el) el.className = q.gone ? "gone" : q.down ? "down" : q.twice ? "bad" : q.seen ? "done" : "";
+  });
+  $("ktxt").textContent = judgeKeys().text; $("klast").textContent = S.lastKey ? "Last key: " + S.lastKey : ""; drawNav();
+}
+document.addEventListener("keydown", function (e) {
+  if (S.step !== "keys") return;
+  e.preventDefault();
+  var code = e.code || e.key, q = keyState(code), t = e.timeStamp;
+  if (e.repeat) return;
+  // Windows sends a made-up left Ctrl just before AltGr: take it back.
+  if (code === "AltRight") { var c = keyState("ControlLeft"); if (c.down && t - c.at < 10) { c.down = false; c.seen = c.was; } }
+  if (t - q.up < LIMITS.keyGap) q.twice++;
+  q.was = q.seen; q.at = t; q.seen = q.down = true; S.lastKey = e.key === " " ? "Space" : e.key;
+  liveKeys();
+});
+document.addEventListener("keyup", function (e) {
+  if (S.cat !== "keys") return;
+  var q = keyState(e.code || e.key); if (S.step === "keys") { e.preventDefault(); q.seen = q.seen || e.code === "PrintScreen"; }
+  q.down = false; q.up = e.timeStamp; liveKeys();
+});
+window.addEventListener("blur", function () {   // the Start menu opened, say: key releases won't reach us
+  Object.keys(S.keys).forEach(function (c) { S.keys[c].down = false; }); liveKeys();
+});
+
+/* ── MICE ── */
+var MOUSE = [["Left",0],["Right",2],["Wheel click",1],["Back",3],["Forward",4]], CLICKS = {0:20, 2:10}, HOLD = 3000, NOTCHES = 15;
+function inArea(e) { return e.target.closest && e.target.closest("#area"); }
+function judgeMouseButtons() {
+  var miss = MOUSE.filter(function (b) { return !S.mouse.btn[b[1]]; }), need = miss.filter(function (b) { return b[1] < 3; }).map(function (b) { return b[0]; }), side = miss.filter(function (b) { return b[1] > 2; }).map(function (b) { return b[0]; });
+  var extra = side.length ? ". Not seen, may not be fitted: " + side.join(", ") : "";
+  return need.length ? {mark:S.gaveUp ? "fail" : "todo", text:(S.gaveUp ? "No response: " : "Still to press: ") + need.join(", ") + extra} : {mark:"pass", text:"Left, right and wheel click responded" + extra};
+}
+function judgeClicks() {
+  var m = S.mouse, twice = m.bounce[0] + m.bounce[2], out = [], done = m.n[0] >= CLICKS[0] && m.n[2] >= CLICKS[2] && m.held >= HOLD;
+  if (m.bounce[0]) out.push("Left clicked twice by itself " + m.bounce[0] + "x");
+  if (m.bounce[2]) out.push("Right clicked twice by itself " + m.bounce[2] + "x");
+  if (S.cant && S.cant.mclick && !done) return {mark:"fail", text:out.concat("Couldn't finish the clicking test").join(". ")};
+  if (!done) return {mark:"todo", text:"Not finished"};
+  return twice ? {mark:twice > 1 ? "fail" : "check", text:out.join(". ")} : {mark:"pass", text:"No double clicking"};
+}
+function judgeWheel() {
+  var w = S.mouse.wheel;
+  if (w.phase < 2) return S.cant && S.cant.mwheel ? {mark:"fail", text:"The wheel didn't scroll properly"} : {mark:"todo", text:"Not finished"};
+  return w.wrong > 1 ? {mark:w.wrong > 4 ? "fail" : "check", text:"Jumped the wrong way " + w.wrong + "x"} : {mark:"pass", text:"Scrolls both ways without jumping"};
+}
+VIEWS.mbtn = function () {
+  return "<h2>Press every button once</h2><p>Keep the pointer inside the box.</p><div class='area' id='area'>Press each button here</div><div class='nums' style='grid-template-columns:repeat(auto-fill,minmax(110px,1fr))'>" +
+    MOUSE.map(function (b) { return "<div id='m" + b[1] + "'>" + b[0] + "</div>"; }).join("") + "</div><p id='mtxt' aria-live='polite'></p>" + foot("<button type='button' class='btn' data-act='giveup'>The rest don't respond</button>" + again("mbtn"));
+};
+VIEWS.mclick = function () {
+  return "<h2>Click slowly</h2><p>Worn mice click twice when you press once. Click about once a second, so any fast second click must be the mouse.</p><div class='area' id='area'><span id='mbig'></span></div><ul class='lines'>" +
+    [["Left clicks","c0"],["Right clicks","c2"],["Hold left and move around","ch"],["Clicked twice by itself","cb"]].map(function (l) { return "<li><span>" + l[0] + "</span><output id='" + l[1] + "'></output></li>"; }).join("") + "</ul>" +
+    foot("<button type='button' class='btn' data-act='cant'>It can't do this</button>" + again("mclick"));
+};
+VIEWS.mwheel = function () {
+  return "<h2>Scroll one way, then the other</h2><p>Keep the pointer in the box and roll the wheel steadily.</p><div class='area' id='area'><span id='mbig'></span></div><p id='mtxt' aria-live='polite'></p>" +
+    foot("<button type='button' class='btn' data-act='cant'>It doesn't scroll properly</button>" + again("mwheel"));
+};
+VIEWS.mmove = function () {
+  return "<h2>Movement</h2><p>Draw slow circles and then quick ones in the box. The line should follow your hand with no gaps or jumps.</p><div class='area' id='area'><svg><polyline id='mline' class='trail'/></svg></div>" + ask("move") + foot();
+};
+function liveMouse() {
+  var m = S.mouse, w = m.wheel, held = m.downAt ? Math.max(m.held, performance.now() - m.downAt) : m.held;
+  if (S.step === "mbtn") { MOUSE.forEach(function (b) { $("m" + b[1]).className = m.btn[b[1]] ? "done" : ""; }); $("mtxt").textContent = judgeMouseButtons().text + "."; }
+  if (S.step === "mclick") {
+    var secs = Math.min(3, held / 1000), done = judgeClicks().mark !== "todo";
+    $("c0").textContent = Math.min(m.n[0], CLICKS[0]) + " of " + CLICKS[0]; $("c2").textContent = Math.min(m.n[2], CLICKS[2]) + " of " + CLICKS[2];
+    $("ch").textContent = secs.toFixed(1) + " of 3 seconds"; $("cb").textContent = m.bounce[0] + m.bounce[2];
+    $("mbig").textContent = done ? "All done" : m.n[0] < CLICKS[0] ? "Left click here, slowly" : m.n[2] < CLICKS[2] ? "Now right click, slowly" : "Now hold the left button and move around";
+  }
+  if (S.step === "mwheel") {
+    $("mbig").textContent = ["Scroll down","Now scroll up","All done"][w.phase];
+    $("mtxt").textContent = "Down " + Math.floor(w.n[0]) + " of " + NOTCHES + ". Up " + Math.floor(w.n[1]) + " of " + NOTCHES + ". Jumped the wrong way " + w.wrong + "x.";
+  }
+  if (S.step === "mmove") $("mline").setAttribute("points", m.path.map(function (p) { return p.x + "," + p.y; }).join(" "));
+}
+document.addEventListener("mousedown", function (e) {
+  if (S.cat !== "mice") return;
+  if (e.button || inArea(e)) e.preventDefault();          // no auto-scroll, no Back or Forward
+  if (!inArea(e)) return;
+  var m = S.mouse, b = e.button; m.btn[b] = true;
+  if (S.step === "mclick" && b in CLICKS) {
+    if (e.timeStamp - (m.up[b] || -1e9) < LIMITS.clickGap) m.bounce[b]++; else m.n[b]++;
+    if (b === 0) m.downAt = performance.now();
+  }
+  liveMouse(); drawNav();
+});
+document.addEventListener("mouseup", function (e) {
+  if (S.cat !== "mice") return;
+  if (e.button) e.preventDefault();
+  var m = S.mouse; m.up[e.button] = e.timeStamp;
+  if (e.button === 0 && m.downAt) { m.held = Math.max(m.held, performance.now() - m.downAt); m.downAt = 0; liveMouse(); drawNav(); }
+});
+document.addEventListener("auxclick", function (e) { if (S.cat === "mice") e.preventDefault(); });
+document.addEventListener("contextmenu", function (e) { if (S.cat === "mice") e.preventDefault(); });
+document.addEventListener("mousemove", function (e) {
+  if (S.cat !== "mice") return;
+  if (S.step === "mclick" && S.mouse.downAt) liveMouse();
+  if (S.step !== "mmove" || !inArea(e)) return;
+  var a = $("area").getBoundingClientRect(); S.mouse.path.push({x:Math.round(e.clientX - a.left), y:Math.round(e.clientY - a.top)});
+  if (S.mouse.path.length > 250) S.mouse.path.shift(); liveMouse();
+});
+document.addEventListener("wheel", function (e) {
+  if (S.step !== "mwheel" || !inArea(e) || !e.deltaY) return;
+  e.preventDefault();
+  var w = S.mouse.wheel, right = w.phase === 0 ? e.deltaY > 0 : e.deltaY < 0; if (w.phase > 1) return;
+  if (right) { w.begun = true; w.n[w.phase] += e.deltaMode ? 1 : Math.min(1, Math.abs(e.deltaY) / 50); }
+  else if (w.begun) w.wrong++;                              // after turning round, wait for the first move the new way
+  if (w.n[w.phase] >= NOTCHES) { w.phase++; w.begun = false; }
+  liveMouse(); drawNav();
+}, {passive:false});
+
+/* ── HEADPHONES AND SPEAKERS ── COLE plays, staff listen and answer. */
+var SOUNDS = {L:1.4, R:1.4, tone:15, low:7, high:7}, playing = null, audio = null, output = null, soundTimer = null;
+// Build one sound into any audio context: chimes on one side, a steady note, or a slow sweep.
+function makeSound(ctx, what, out) {
+  var t = ctx.currentTime + 0.03, len = SOUNDS[what], osc = ctx.createOscillator(), gain = ctx.createGain(), pan = ctx.createStereoPanner(), level = {low:0.35, high:0.06}[what] || 0.16;
+  pan.pan.value = what === "L" ? -1 : what === "R" ? 1 : 0;
+  osc.frequency.setValueAtTime({low:40, high:1000, tone:440}[what] || 523, t);
+  if (what === "low") osc.frequency.exponentialRampToValueAtTime(300, t + len);
+  if (what === "high") osc.frequency.exponentialRampToValueAtTime(14000, t + len);
+  if (what === "L" || what === "R") osc.frequency.setValueAtTime(659, t + 0.7);
+  gain.gain.setValueAtTime(0, t); gain.gain.linearRampToValueAtTime(level, t + 0.05); gain.gain.setValueAtTime(level, t + len - 0.1); gain.gain.linearRampToValueAtTime(0, t + len);
+  osc.connect(gain); gain.connect(pan); pan.connect(out); osc.start(t); osc.stop(t + len);
+}
+function startSound(what) {
+  stopSound();
+  try { audio = audio || new AudioContext(); audio.resume(); output = audio.createGain(); output.connect(audio.destination); makeSound(audio, what, output); }
+  catch (e) { $("smsg").textContent = "This browser couldn't play a sound."; return; }
+  playing = what; soundTimer = setTimeout(stopSound, SOUNDS[what] * 1000 + 100); soundButtons();
+}
+function stopSound() { clearTimeout(soundTimer); if (output) output.disconnect(); output = playing = null; soundButtons(); }
+function soundButtons() { document.querySelectorAll("[data-sound]").forEach(function (b) { b.textContent = b.dataset.sound === playing ? "Stop" : b.dataset.label; b.classList.toggle("main", b.dataset.sound === playing); }); }
+function play(what, label) { return "<button type='button' class='btn" + (playing === what ? " main" : "") + "' data-sound='" + what + "' data-label='" + label + "'>" + (playing === what ? "Stop" : label) + "</button>"; }
+VIEWS.sides = function () {
+  return "<h2>Left and right</h2><p>" + (S.kind === "speakers" ? "Stand in front of the speakers." : "Put the volume low before you put these on.") + " Play each side and check it comes from the correct one.</p><div class='row'>" + play("L", "Play left") + play("R", "Play right") + "</div><p id='smsg' role='status'></p>" +
+    ask("side") + ask("loud") + foot();
+};
+VIEWS.crackle = function () {
+  return "<h2>Crackle</h2><p>Play the steady note. While it plays, gently move the cable at both ends and turn any volume control.</p><div class='row'>" + play("tone", "Play steady note") + "</div><p id='smsg' role='status'></p>" + ask("crackle") + foot();
+};
+VIEWS.pitch = function () {
+  return "<h2>Low and high</h2><p>Each sound slides upwards for 7 seconds. Listen for rattling or buzzing. Small speakers won't play the very start of the low one, and many adults can't hear the very end of the high one.</p><div class='row'>" + play("low", "Play low sound") + play("high", "Play high sound") + "</div><p id='smsg' role='status'></p>" + ask("low") + ask("high") + foot();
+};
+
+/* ── PHONES, CAMERAS AND LAPTOPS ── read by COLE Tester. This asks for them every 2 seconds: from COLE, which
+   COLE Tester keeps told, or from COLE Tester itself when it is the one showing the page. */
+var tester = null, asking = false, copied = "", drawn = "";
+function askTester() {
+  if (!S.cat || !test().plug || test().plug === "laptop" && !HERE || asking) return;
+  asking = true;
+  fetch("/testing/devices").then(function (r) { if (!r.ok) throw 0; return r.json(); }).then(function (t) { tester = t; }, function () { tester = {running:false, devices:[], lost:true}; })
+    .then(function () { asking = false; if (S.step === "plug") drawPlug(); });
+}
+setInterval(askTester, 2000);
+
+/* ── INSIDE COLE TESTER ── its own buttons. HERE is null when COLE shows the page. */
+var settings = null, problem = "";
+function tellTester(path, body) {
+  return fetch(path, {method:"POST", headers:{"X-Token":HERE.token}, body:body || ""}).then(function (r) { return r.json(); })
+    .then(function (r) { problem = r.error || ""; return !problem; }, function () { problem = "COLE Tester has closed. Open it again."; return false; });
+}
+function readSettings() { return fetch("/state").then(function (r) { return r.json(); }).then(function (s) { settings = s; }, function () {}); }
+if (HERE) setInterval(function () { fetch("/state").catch(function () {}); }, 5000);   // it stops by itself once this page is closed
+function waitForCopy() {   // after setting up: the installed copy takes over the same address
+  fetch("/hello").then(function (r) { return r.json(); }).then(function (h) { if (h.installed) location.reload(); else throw 0; }).catch(function () { setTimeout(waitForCopy, 700); });
+}
+VIEWS.settings = function () {
+  var s = settings || {cole:""};
+  return "<h2>" + (HERE.installed ? "Settings" : "Set up this shop computer") + "</h2>" + (problem ? "<p class='say' role='alert'>" + esc(problem) + "</p>" : "") +
+    (HERE.installed ? "<p>" + (s.coleOK ? "Connected to COLE. Phones and cameras plugged in here show in COLE's Testing Suite too." : "Can't reach COLE at this address. Everything still works here.") + "</p>" :
+      "<p>COLE Tester will start with Windows and sit by the clock. Phones and cameras you plug in then show in COLE too. Only do this on a shop computer.</p>") +
+    "<div class='row'><label>COLE's address<input id='cole' value='" + esc(s.cole) + "' autocomplete='off' spellcheck='false' style='min-width:290px'></label></div>" +
+    "<div class='foot'><button type='button' class='btn main' data-act='setup'>" + (HERE.installed ? "Save" : "Set it up") + "</button>" + (HERE.installed ? "<button type='button' class='btn' data-act='unstart'>Stop starting with Windows</button>" : "") + "<button type='button' class='btn' data-act='home'>Back</button></div>";
+};
+VIEWS.moving = function () { return "<h2>Setting it up…</h2>"; };
+VIEWS.closed = function () { return "<h2>COLE Tester is closed</h2><p>You can close this page" + (HERE.os === "windows" ? ", and take the USB stick out." : ".") + "</p>"; };
+function hereAct(b) {   // true when the button was one of these
+  var act = b.dataset.act;
+  if (act === "checkthis") tellTester("/laptop").then(function () { tester = null; askTester(); });
+  else if (act === "getandroid") tellTester("/android").then(askTester);
+  else if (act === "settings") { S.step = "settings"; problem = ""; readSettings().then(draw); }
+  else if (act === "setup") tellTester("/setup", $("cole").value).then(function (ok) {
+    if (ok && !HERE.installed) { S.step = "moving"; draw(); waitForCopy(); } else readSettings().then(draw);
+  });
+  else if (act === "unstart") tellTester("/remove").then(function (ok) { b.textContent = ok ? "Done" : problem; });
+  else if (act === "quit") tellTester("/quit").then(function () { S.step = "closed"; draw(); });
+  else return false;
+  return true;
+}
+function drawPlug() { var h = VIEWS.plug(); if (h !== drawn) { drawn = h; $("main").innerHTML = h; } }   // leave the page alone when nothing changed
+var LINK = "<a class='btn main' href='/downloads/COLE%20Tester.exe' download>Download COLE Tester</a>";
+function found(d) {
+  d.rows = d.rows || [];
+  var tag = {pass:"Fine", check:"Check", fail:"Problem"};
+  return "<div class='found'><h3 style='font-size:18px'>" + esc(d.name) + "</h3>" + (d.note ? "<p class='" + (d.state === "ready" ? "muted" : "say") + "'>" + esc(d.note) + "</p>" : "") +
+    (d.rows.length ? "<dl class='facts'>" + d.rows.map(function (r) { return "<dt>" + esc(r.label) + "</dt><dd>" + (r.mark ? "<span class='tag " + r.mark + "'>" + tag[r.mark] + "</span>" : "") + esc(r.value) + "</dd>"; }).join("") + "</dl>" +
+      "<div class='row' style='margin:14px 0 0'><button type='button' class='btn main' data-specs='" + esc(d.id) + "'>Copy specs for a listing</button><button type='button' class='btn' data-facts='" + esc(d.id) + "'>Copy everything</button><span role='status'>" + (copied === d.id ? "Copied" : "") + "</span></div>" : "") + (d.why ? "<p class='muted' style='margin:12px 0 0'>Not everything could be read. " + esc(d.why) + ". Unlock it and press Check again.</p>" : "") + "</div>";
+}
+VIEWS.plug = function () {
+  var what = test().plug, h = "<h2>" + test().name + "</h2>";
+  if (what === "laptop" && HERE) {
+    var me = tester && tester.laptop, wait = me && me.state === "reading";
+    return h + (me ? (wait ? "<p class='say'>Reading this computer. This can take up to a minute.</p>" : found(me)) : "<p>This checks the computer you're looking at now. It only reads, and doesn't change anything.</p>") +
+      (problem ? "<p class='say' role='alert'>" + esc(problem) + "</p>" : "") + (wait ? "" : "<div class='foot'><button type='button' class='btn" + (me ? "" : " main") + "' data-act='checkthis'>" + (me ? "Check again" : "Check this " + (HERE.os === "mac" ? "Mac" : "laptop")) + "</button></div>");
+  }
+  if (what === "laptop") return h + "<p>A laptop or Mac has to check itself, so COLE Tester runs on it from a USB stick. The result shows on that laptop's own screen.</p><p><a class='btn main' href='/testing/usb.zip' download>Download for a USB stick</a></p>" +
+    "<ol><li>Open the download and copy the <b>COLE Tester</b> folder onto a USB stick. You only do this once.</li><li>Put the stick in the laptop you're testing and sign in to it.</li>" +
+    "<li><b>Windows:</b> open <b>COLE Tester</b>. <b>Mac:</b> open <b>COLE Tester for Mac</b>.</li><li>Choose <b>Laptops and Macs</b>, then <b>Check this laptop</b>.</li><li>Copy the specs, or type them into the listing. Then close it and take the stick out.</li></ol>" +
+    "<p class='muted'>Windows or macOS may warn that it doesn't know the program. In Windows choose More info, then Run anyway. On a Mac, go to System Settings, Privacy &amp; Security, and choose Open Anyway. It needs Windows 10 or 11.</p>";
+  if (!tester) return h + "<p>Looking for COLE Tester…</p>";
+  if (tester.lost) return h + "<p class='say'>" + (HERE ? "COLE Tester has closed. Open it again." : "Can't reach COLE. Trying again…") + "</p>";
+  if (!tester.running) return h + "<p class='say'>COLE Tester isn't running on this computer.</p><p>It's a small program that reads what's plugged in, which a web page can't do. Each computer needs it once.</p><p>" + LINK + "</p>" +
+    "<ol><li>Open the download. If Windows warns that it doesn't know it, choose More info, then Run anyway.</li><li>Press <b>Set up this shop computer</b> at the bottom, then <b>Set it up</b>.</li><li>Come back here. This page changes by itself.</li></ol>" +
+    "<p class='muted'>Already set it up? Restart the computer, or open the download again.</p>";
+  var list = tester.devices.filter(function (d) { return d.kind === what; });
+  if (tester.latest && tester.latest !== tester.version) h += "<p class='say'>There's a newer COLE Tester. " + LINK + " Open it and choose Set up this shop computer.</p>";
+  h += list.map(found).join("");
+  if (what === "camera") h += (list.length ? "" : "<p class='say'>No camera found yet.</p>") + "<ol><li>Take <b>one new photo</b> with the camera, saved as a normal JPEG.</li><li>Plug the camera in with its cable and switch it on, or put its memory card in a card reader." + (HERE && HERE.os === "mac" ? " On a Mac, the card reader is the one that works." : "") + "</li><li>Wait up to a minute.</li></ol>" +
+    "<p class='muted'>Works with most Nikon, Sony, Pentax and newer Fujifilm cameras. Most Canons don't put the count in their photos.</p>";
+  else {
+    h += list.length ? "" : "<p class='say'>No phone found yet.</p>";
+    h += "<h3>iPhone or iPad</h3><p>" + (tester.apple ? "Unlock it, plug it in and tap <b>Trust</b>." : "This computer needs Apple's free <b>Apple Devices</b> app first. Get it from the Microsoft Store and open it once.") + "</p>" +
+      "<h3>Android</h3><p>" + (tester.android === "ready" ? "On the phone, open Settings, About phone, and tap Build number 7 times. Then in Developer options turn on <b>USB debugging</b>, plug it in and tap <b>Allow</b>. Turn it off again afterwards." :
+        tester.android === "getting" ? "Getting Google's Android tool…" : (tester.android === "failed" ? "The Android tool didn't download. Check the internet and try again. " : "This computer needs Google's free Android tool first. ") +
+          (HERE ? "</p><p><button type='button' class='btn' data-act='getandroid'>Get the Android tool from Google</button>" : "Click the COLE Tester icon by the clock, choose Phones and tablets, and press <b>Get the Android tool from Google</b>.")) + "</p>" +
+      "<p class='muted'>COLE can't tell whether a phone is stolen, blacklisted or still on finance. Check that separately.</p>";
+  }
+  return h + "<div class='foot'><button type='button' class='btn' data-act='look'>Check again</button></div>";
+};
+
+/* ── QUESTIONS ── answers staff give: [value, button, mark, words in the result]. */
+var ASK = {
+  move:   ["Did the line follow your hand?", [["ok","Yes, smoothly","pass","Follows smoothly"],["jump","It jumped or had gaps","fail","Jumps or skips"],["stop","It stopped at times","fail","Stops at times"]]],
+  side:   ["Where did the sounds come from?", [["ok","The correct sides","pass","Left and right correct"],["swap","Swapped round","check","Left and right swapped"],["one","Only one side works","fail","Only one side works"],["no","No sound","fail","No sound"]]],
+  loud:   ["Were both sides equally loud?", [["ok","Yes","pass","Equally loud"],["diff","No","check","One side is quieter"]]],
+  crackle:["How did it sound?", [["ok","Clear all the way","pass","Clear"],["crackle","It crackled","fail","Crackles"],["cut","It cut out","fail","Cuts out"]]],
+  low:    ["Low sound", [["ok","Clear","pass","Low sound clear"],["rattle","Rattled or buzzed","fail","Rattles on low sounds"],["no","Couldn't hear it","check","Low sound not heard"]]],
+  high:   ["High sound", [["ok","Clear","pass","High sound clear"],["rattle","Rattled or buzzed","fail","Buzzes on high sounds"],["no","Couldn't hear it","check","High sound not heard"]]]
+};
+function ask(id) { return "<h3 style='margin-top:18px'>" + ASK[id][0] + "</h3>" + pick("ask:" + id, ASK[id][1], S.ans[id]); }
+function judgeAsk(ids) {
+  // No sound at all, or one dead side, answers the loudness question too.
+  if (ids[1] === "loud" && (S.ans.side === "no" || S.ans.side === "one")) ids = ["side"];
+  var got = ids.map(function (id) { return ASK[id][1].find(function (o) { return o[0] === S.ans[id]; }); }).filter(Boolean);
+  if (got.length < ids.length) return {mark:"todo", text:"Not answered"};
+  return {mark:worst(got.map(function (o) { return o[2]; })), text:got.map(function (o) { return o[3]; }).join(". ")};
+}
+
+/* ── CLICKS ── */
+function keep() {
+  if ($("note")) S.note = $("note").value.trim();
+}
+function nextStep() { var a = steps(); return a[a.findIndex(function (s) { return s[0] === S.step; }) + 1][0]; }
+function go(step) { keep(); stopSound(); if (lastPad) S.odd = !standard(lastPad); S.step = step; showConn(); draw(); window.scrollTo(0, 0); }
+function reset(what) {
+  if (what === "buttons") { S.btn = {}; S.allLit = null; S.gaveUp = false; }
+  if (S.cant) S.cant[what] = false;
+  if (what === "axes") { S.ax = {}; S.steady = {state:"idle"}; delete S.ans.moved; }
+  if (what === "dirs") S.dirs = {};
+  if (what === "keys") { S.keys = {}; S.lastKey = ""; S.gaveUp = false; }
+  if (what === "mbtn") { S.mouse.btn = {}; S.gaveUp = false; }
+  if (what === "mclick") { var m = newMouse(); S.mouse.n = m.n; S.mouse.bounce = m.bounce; S.mouse.held = 0; }
+  if (what === "mwheel") S.mouse.wheel = newMouse().wheel;
+  if (what === "triggers") S.trig = {};
+  if (what === "range") { S.range = {L:new Array(SECTORS).fill(0), R:new Array(SECTORS).fill(0)}; S.rangeEnd = false; }
+  draw();
+}
+function resultText() {
+  var m = marks();
+  return [(S.cat === "sound" ? kind().name : test().one[0].toUpperCase() + test().one.slice(1)) + " test: " + VERDICT[verdict()], kind().name, "Tested " + new Date().toLocaleString("en-GB", {dateStyle:"medium", timeStyle:"short"})]
+    .concat(steps().slice(1, -1).map(function (s) { return s[1] + ": " + WORDS[m[s[0]].mark] + ". " + m[s[0]].text; }))
+    .concat(S.drops ? ["Connection: lost contact " + S.drops + "x"] : [], S.note ? ["Notes: " + S.note] : [], usesPad() && lastPad ? ["Seen by the PC as: " + lastPad.id] : []).join("\n");
+}
+function copyResult() {
+  copyText(resultText(), function (ok) { $("copied").textContent = ok ? "Copied" : "Couldn't copy. Select the text above instead"; });
+}
+function copyText(text, done) {
+  function old() { var t = document.createElement("textarea"); t.value = text; document.body.appendChild(t); t.select(); var ok = false; try { ok = document.execCommand("copy"); } catch (e) {} t.remove(); done(ok); }
+  if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(function () { done(true); }, old); else old();
+}
+function rumble(side) {
+  var a = lastPad && lastPad.vibrationActuator; if (!a) return;
+  $("rmsg").textContent = "Buzzing the " + (side === "L" ? "left" : "right") + " side…";
+  Promise.resolve().then(function () { return a.playEffect("dual-rumble", {duration:1000, strongMagnitude:side === "L" ? 1 : 0, weakMagnitude:side === "R" ? 1 : 0}); })
+    .then(function () { if ($("rmsg")) $("rmsg").textContent = ""; }, function () { if ($("rmsg")) $("rmsg").textContent = "The browser couldn't rumble this controller."; });
+}
+document.addEventListener("click", function (e) {
+  var b = e.target.closest("button"); if (!b) return;
+  var d = b.dataset;
+  if (d.cat || d.act === "home") { stopSound(); fresh(d.cat); tester = null; copied = drawn = problem = ""; showConn(); draw(); askTester(); window.scrollTo(0, 0); return; }
+  if (HERE && hereAct(b)) return;
+  if (d.specs || d.facts) {
+    var it = tester.devices.concat(tester.laptop || []).find(function (x) { return x.id === (d.specs || d.facts); }); if (!it) return;
+    copyText(d.specs ? it.specs : it.name + "\n" + it.rows.map(function (r) { return r.label + ": " + r.value; }).join("\n") + (it.why ? "\nCouldn't read: " + it.why : ""), function (ok) { copied = ok ? it.id : ""; drawPlug(); });
+    return;
+  }
+  if (d.act === "look") { copied = ""; fetch("/testing/again", {method:"POST", headers:HERE ? {"X-Token":HERE.token} : {}}).catch(function () {}); b.textContent = "Looking again…"; setTimeout(function () { drawn = ""; if (S.step === "plug") drawPlug(); }, 5000); return; }
+  if (d.kind) { keep(); if (S.kind !== d.kind) { fresh(S.cat); S.kind = d.kind; } draw(); }
+  else if (d.step) go(d.step);
+  else if (d.reset) reset(d.reset);
+  else if (d.rumble) rumble(d.rumble);
+  else if (d.pick) {
+    keep();
+    if (d.pick === "alllit") S.allLit = d.value === "yes";
+    else if (d.pick.indexOf("ask:") === 0) S.ans[d.pick.slice(4)] = d.value;
+    else if (d.pick === "zone") S.play.zone = +d.value;
+    else if (d.pick === "rumble") S.rumble = d.value;
+    else { var n = d.pick.slice(5); S.hand[n] = S.hand[n] === d.value ? undefined : d.value; }
+    draw();
+  }
+  else if (d.act === "next") go(nextStep());
+  else if (d.act === "giveup") { S.gaveUp = true; go(nextStep()); }
+  else if (d.act === "drift") { S.drift = newDrift(); S.drift.t0 = performance.now(); setPhase("rest"); }
+  else if (d.act === "watch") { var z = S.play.zone; S.play = newPlay(); S.play.zone = z; S.play.state = "watch"; S.play.t0 = performance.now(); draw(); }
+  else if (d.act === "driftcut") { S.drift.cut = true; setPhase("done"); }
+  else if (d.act === "rangeend") { S.rangeEnd = true; go("rumble"); }
+  else if (d.act === "pair") { S.pair++; if (S.step === "drift") S.drift = newDrift(); if (S.step === "play") S.play = newPlay(); S.range.R.fill(0); draw(); }
+  else if (d.key) { var q = keyState(d.key); q.gone = !q.gone; draw(); }
+  else if (d.sound) { if (playing === d.sound) stopSound(); else startSound(d.sound); }
+  else if (d.act === "steady") { S.steady = {state:"rest", t0:performance.now(), left:0, lo:{}, hi:{}}; draw(); }
+  else if (d.act === "cant") { S.cant = S.cant || {}; S.cant[S.step] = true; go(nextStep()); }
+  else if (d.act === "copy") copyResult();
+  else if (d.act === "new") { fresh(S.cat); showConn(); draw(); }
+});
+
+/* ── START ── */
+var blocked = !navigator.getGamepads || readPads() === null;
+if (blocked) {
+  $("warn").textContent = "This browser won't let the page read controllers. Open COLE in Chrome or Edge and try again.";
+}
+/* Inside the COLE Tester app: ?cat= opens one test straight away, and the app's own bar replaces the header. */
+var ASKED = new URLSearchParams(location.search).get("cat");
+if (ASKED && TESTS[ASKED]) fresh(ASKED);
+if (new URLSearchParams(location.search).has("embed")) { document.querySelector("header").hidden = true; document.body.classList.add("embed"); }
+showConn(); draw(); requestAnimationFrame(frame);
+</script>
+</body>
+</html>

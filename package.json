@@ -1,0 +1,36 @@
+{
+  "name": "cole-tester",
+  "productName": "COLE Tester",
+  "version": "1.0.0",
+  "description": "COLE Tester: diagnostics for items coming into New & Used Trading Ltd",
+  "author": "New & Used Trading Ltd",
+  "private": true,
+  "main": "electron/main.js",
+  "scripts": {
+    "start": "electron .",
+    "build": "./build.sh"
+  },
+  "devDependencies": {
+    "electron": "^33.4.11",
+    "electron-builder": "^25.1.8"
+  },
+  "build": {
+    "appId": "uk.co.newandused.coletester",
+    "productName": "COLE Tester",
+    "directories": { "output": "dist", "buildResources": "build" },
+    "files": ["electron/**", "package.json"],
+    "extraResources": [{ "from": "build/", "to": "engine/", "filter": ["cole-tester-engine*"] }],
+    "publish": null,
+    "win": { "target": [{ "target": "nsis", "arch": ["x64"] }], "icon": "build/icon.ico" },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": false,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "COLE Tester",
+      "runAfterFinish": true,
+      "artifactName": "COLE Tester Setup ${version}.exe"
+    }
+  }
+}

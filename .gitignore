@@ -1,0 +1,7 @@
+node_modules/
+dist/
+build/cole-tester-engine*
+engine/ui/
+engine/exiftool-*.zip
+ui/node_modules/
+*.log

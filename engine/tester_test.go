@@ -1,0 +1,349 @@
+package main
+
+// Checks with pretend devices: a stand-in iPhone that talks the real language over a real encrypted line, and
+// saved answers for Android phones, cameras and laptops.
+
+import (
+	"crypto/rand"
+	"crypto/rsa"
+	"crypto/tls"
+	"crypto/x509"
+	"encoding/binary"
+	"encoding/json"
+	"encoding/pem"
+	"io"
+	"net"
+	"os"
+	"strings"
+	"testing"
+	"time"
+)
+
+func value(d Device, label string) string {
+	for _, r := range d.Rows {
+		if r.Label == label {
+			return r.Mark + "|" + r.Value
+		}
+	}
+	return "missing"
+}
+
+func want(t *testing.T, d Device, pairs ...string) {
+	t.Helper()
+	for i := 0; i < len(pairs); i += 2 {
+		if got := value(d, pairs[i]); got != pairs[i+1] {
+			t.Errorf("%s: %s = %q, want %q", d.Name, pairs[i], got, pairs[i+1])
+		}
+	}
+}
+
+// ── A pretend iPhone ── Apple's driver, the phone's lockdown service and its diagnostics, in one ──
+
+type fakePhone struct {
+	key       *rsa.PrivateKey
+	trusted   dict
+	pairError string
+	forget    bool
+	findMy    bool
+	stuck     string // a question it never answers
+	oldPlace  bool   // battery figures only in the last place looked
+}
+
+func (f *fakePhone) listen(t *testing.T) {
+	l, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	muxNetwork, muxAddress = "tcp", l.Addr().String()
+	t.Setenv("LOCALAPPDATA", t.TempDir())
+	t.Cleanup(func() { l.Close() })
+	go func() {
+		for {
+			c, err := l.Accept()
+			if err != nil {
+				return
+			}
+			go f.mux(c)
+		}
+	}()
+}
+
+func (f *fakePhone) mux(c net.Conn) {
+	defer c.Close()
+	for {
+		head := make([]byte, 16)
+		if _, err := io.ReadFull(c, head); err != nil {
+			return
+		}
+		body := make([]byte, binary.LittleEndian.Uint32(head)-16)
+		io.ReadFull(c, body)
+		v, _ := readPlist(body)
+		q := v.(dict)
+		reply := func(d dict) {
+			b := writePlist(d)
+			binary.LittleEndian.PutUint32(head, uint32(len(b)+16))
+			c.Write(append(head, b...))
+		}
+		switch q["MessageType"] {
+		case "ListDevices":
+			// A real driver answers with a list, which writePlist doesn't need to make: spell it out.
+			b := []byte(`<plist version="1.0"><dict><key>DeviceList</key><array><dict><key>DeviceID</key><integer>7</integer><key>Properties</key><dict><key>ConnectionType</key><string>USB</string><key>SerialNumber</key><string>UDID-1</string></dict></dict><dict><key>DeviceID</key><integer>8</integer><key>Properties</key><dict><key>ConnectionType</key><string>Network</string><key>SerialNumber</key><string>UDID-2</string></dict></dict></array></dict></plist>`)
+			binary.LittleEndian.PutUint32(head, uint32(len(b)+16))
+			c.Write(append(head, b...))
+		case "Connect":
+			port := uint16(num(q, "PortNumber"))
+			port = port>>8 | port<<8
+			reply(dict{"MessageType": "Result", "Number": 0})
+			if port == lockdownPort {
+				f.lockdown(c)
+			} else if port == 50001 {
+				f.diagnostics(c)
+			}
+			return
+		case "ReadBUID":
+			reply(dict{"BUID": "BUID-1"})
+		default:
+			reply(dict{"MessageType": "Result", "Number": 2})
+		}
+	}
+}
+
+func hear(c net.Conn) (dict, bool) {
+	head := make([]byte, 4)
+	if _, err := io.ReadFull(c, head); err != nil {
+		return nil, false
+	}
+	body := make([]byte, binary.BigEndian.Uint32(head))
+	io.ReadFull(c, body)
+	v, err := readPlist(body)
+	d, _ := v.(dict)
+	return d, err == nil
+}
+func say(c net.Conn, d dict) {
+	b := writePlist(d)
+	c.Write(append(binary.BigEndian.AppendUint32(nil, uint32(len(b))), b...))
+}
+
+// tls makes the phone's side of the secure line, insisting on the certificate that was handed over at pairing.
+func (f *fakePhone) tls(c net.Conn) net.Conn {
+	block, _ := pem.Decode(f.trusted["DeviceCertificate"].([]byte))
+	root, _ := pem.Decode(f.trusted["RootCertificate"].([]byte))
+	ca, _ := x509.ParseCertificate(root.Bytes)
+	pool := x509.NewCertPool()
+	pool.AddCert(ca)
+	return tls.Server(c, &tls.Config{Certificates: []tls.Certificate{{Certificate: [][]byte{block.Bytes}, PrivateKey: f.key}},
+		ClientAuth: tls.RequireAnyClientCert, ClientCAs: pool, VerifyPeerCertificate: func(raw [][]byte, _ [][]*x509.Certificate) error {
+			got, err := x509.ParseCertificate(raw[0])
+			if err != nil {
+				return err
+			}
+			return ca.CheckSignature(got.SignatureAlgorithm, got.RawTBSCertificate, got.Signature)
+		}})
+}
+
+func (f *fakePhone) lockdown(c net.Conn) {
+	open := false
+	for {
+		q, ok := hear(c)
+		if !ok {
+			return
+		}
+		switch q["Request"] {
+		case "GetValue":
+			switch {
+			case q["Key"] == "DevicePublicKey":
+				say(c, dict{"Value": pem.EncodeToMemory(&pem.Block{Type: "RSA PUBLIC KEY", Bytes: x509.MarshalPKCS1PublicKey(&f.key.PublicKey)})})
+			case q["Key"] == "WiFiAddress":
+				say(c, dict{"Value": "aa:bb"})
+			case !open:
+				say(c, dict{"Error": "InvalidService"})
+			case q["Domain"] == "com.apple.disk_usage" && q["Key"] == nil || q["Key"] == f.stuck && f.stuck != "":
+				time.Sleep(time.Hour) // a real phone adds up everything on it
+			case q["Domain"] == "com.apple.disk_usage":
+				say(c, dict{"Value": 128000000000})
+			case q["Domain"] == "com.apple.fmip":
+				say(c, dict{"Value": f.findMy})
+			case q["Domain"] == "com.apple.mobile.chaperone":
+				say(c, dict{"Value": false})
+			default:
+				say(c, dict{"Value": dict{"ProductType": "iPhone14,5", "ProductVersion": "26.1", "DeviceClass": "iPhone", "SerialNumber": "F2L<&1", "InternationalMobileEquipmentIdentity": "350000000000001", "ActivationState": "Activated"}})
+			}
+		case "Pair":
+			if f.pairError != "" {
+				say(c, dict{"Error": f.pairError})
+				continue
+			}
+			f.trusted, _ = q["PairRecord"].(dict)
+			if f.trusted["HostPrivateKey"] != nil {
+				say(c, dict{"Error": "PrivateKeyWasSent"})
+				continue
+			}
+			say(c, dict{"EscrowBag": []byte("bag")})
+		case "StartSession":
+			if f.forget || f.trusted == nil || q["HostID"] != f.trusted["HostID"] {
+				f.forget = false
+				say(c, dict{"Error": "InvalidHostID"})
+				continue
+			}
+			say(c, dict{"SessionID": "1", "EnableSessionSSL": true})
+			c, open = f.tls(c), true
+		case "StartService":
+			say(c, dict{"Port": 50001, "EnableServiceSSL": true})
+		}
+	}
+}
+
+func (f *fakePhone) diagnostics(c net.Conn) {
+	c = f.tls(c)
+	for {
+		q, ok := hear(c)
+		if !ok {
+			return
+		}
+		if f.oldPlace && q["EntryClass"] == "IOPMPowerSource" {
+			say(c, dict{"Status": "Success", "Diagnostics": dict{"IORegistry": dict{"CycleCount": 412, "BatteryData": dict{"Temperature": 1}}}})
+			continue
+		} else if f.oldPlace && q["EntryClass"] == nil {
+			say(c, dict{"Status": "Failure"})
+			continue
+		}
+		say(c, dict{"Status": "Success", "Diagnostics": dict{"IORegistry": dict{"CycleCount": 412, "MaxCapacity": 100,
+			"BatteryData": dict{"DesignCapacity": 3227}, "NominalChargeCapacity": 2743}}})
+	}
+}
+
+func TestIPhone(t *testing.T) {
+	key, _ := rsa.GenerateKey(rand.Reader, 2048)
+	f := &fakePhone{key: key, pairError: "PairingDialogResponsePending"}
+	f.listen(t)
+	list, err := muxPhones()
+	if err != nil || len(list) != 1 || list[0].udid != "UDID-1" {
+		t.Fatalf("phones on the cable: %v %v", list, err)
+	}
+	if d := readIPhone(list[0]); d.State != "action" || !strings.Contains(d.Note, "Trust") {
+		t.Errorf("waiting for Trust: %+v", d)
+	}
+	f.pairError = "PasswordProtected"
+	if d := readIPhone(list[0]); !strings.Contains(d.Note, "passcode") {
+		t.Errorf("locked: %+v", d)
+	}
+	f.pairError = ""
+	d := readIPhone(list[0])
+	want(t, d, "Model", "|iPhone 13", "Storage", "|128 GB", "Software", "|iOS 26.1", "Battery health", "pass|About 85%",
+		"Charge cycles", "|412", "Find My", "pass|Off", "Serial number", "|F2L<&1", "Activation", "missing", "Managed", "missing")
+	if d.Specs != "iPhone 13, 128 GB, iOS 26.1" {
+		t.Errorf("specs %q", d.Specs)
+	}
+	// Second time: already trusted, so it must not ask again. Then Find My on, and a phone that forgot us.
+	f.pairError, f.findMy = "ShouldNotPairAgain", true
+	if d = readIPhone(list[0]); !strings.HasPrefix(value(d, "Find My"), "fail|ON") {
+		t.Errorf("second read: %+v", d)
+	}
+	// One question it never answers must not lose the others, and the reason is given.
+	f.stuck, questionTime = "TotalDiskCapacity", 300*time.Millisecond
+	d = readIPhone(list[0])
+	want(t, d, "Battery health", "pass|About 85%", "Charge cycles", "|412", "Storage", "|Not given. Look in Settings > General > About")
+	if !strings.HasPrefix(value(d, "Find My"), "fail|ON") || d.Why != "storage: took too long" {
+		t.Errorf("one stuck question: %q %+v", d.Why, d.Rows)
+	}
+	f.stuck, f.oldPlace = "", true
+	want(t, readIPhone(list[0]), "Battery health", "pass|About 85%", "Charge cycles", "|412")
+	f.oldPlace = false
+	f.forget, f.pairError = true, ""
+	if d = readIPhone(list[0]); d.State != "ready" {
+		t.Errorf("after forgetting: %+v", d)
+	}
+}
+
+func TestIPhoneWithoutAnswers(t *testing.T) {
+	d := iphoneDevice(Device{}, dict{"ProductType": "iPhone99,1", "DeviceClass": "iPhone", "ProductVersion": "30.0"}, nil, nil, nil, nil)
+	want(t, d, "Model", "|iPhone iPhone99,1", "Storage", "|Not given. Look in Settings > General > About", "Battery health", "|Not given. Look in Settings > Battery",
+		"Find My", "check|Couldn't tell. Open Settings and tap the name at the top, then Find My", "Charge cycles", "missing")
+}
+
+func TestAndroid(t *testing.T) {
+	samsung := map[string]string{
+		"getprop":           "[ro.product.manufacturer]: [samsung]\n[ro.product.model]: [SM-S911B]\n[ro.build.version.release]: [16]\n[ro.build.version.security_patch]: [2026-11-01]\n[ro.boot.verifiedbootstate]: [green]\n",
+		"df -k /data":       "Filesystem     1K-blocks     Used Available Use% Mounted on\n/dev/block/dm-52 230692864 90000000 140000000  40% /data\n",
+		"dumpsys battery":   "Current Battery Service state:\n  level: 80\n  health: 2\n  mSavedBatteryAsoc: 78\n  mSavedBatteryUsage: 51234\n",
+		"dumpsys account":   "User UserInfo{0:Owner:c13}:\n  Accounts: 2\n    Account {name=a@b.c, type=com.google}\n",
+		"cat /proc/meminfo": "MemTotal:        7650000 kB\nMemFree: 1 kB\n",
+	}
+	d := androidDevice(Device{}, "R5C", func(c string) string { return samsung[c] })
+	want(t, d, "Model", "|Samsung SM-S911B", "Storage", "|256 GB", "RAM", "|8 GB", "Software", "|Android 16", "Battery health", "check|About 78%",
+		"Charge cycles", "|About 512", "Managed", "missing", "System software", "missing")
+	if v := value(d, "Accounts"); !strings.HasPrefix(v, "check|2 still") {
+		t.Error(v)
+	}
+	if j, _ := json.Marshal(d); strings.Contains(string(j), "a@b.c") {
+		t.Error("someone's email address got into the result")
+	}
+	pixel := map[string]string{"getprop": "[ro.product.manufacturer]: [Google]\n[ro.product.model]: [Pixel 7]\n[ro.build.version.release]: [15]\n",
+		"dumpsys battery": "  health: 2\n", "dumpsys account": "  Accounts: 0\n", "dumpsys device_policy": "  Device Owner: \n    admin=x",
+		"cat /sys/class/power_supply/battery/cycle_count 2>/dev/null": "233\n"}
+	d = androidDevice(Device{}, "X", func(c string) string { return pixel[c] })
+	want(t, d, "Model", "|Google Pixel 7", "Charge cycles", "|233", "Accounts", "pass|None signed in", "Managed", "fail|Controlled by a company or school")
+	if d = androidDevice(Device{}, "X", func(string) string { return "" }); d.State != "error" {
+		t.Error("no answer should be an error")
+	}
+}
+
+func TestCamera(t *testing.T) {
+	for _, c := range []struct{ json, name, count string }{
+		{`{"Make":"NIKON CORPORATION","Model":"NIKON D750","ShutterCount":48213,"SerialNumber":6012345,"DateTimeOriginal":"2026:12:21 14:02:11"}`, "Nikon D750", "pass|48,213"},
+		{`{"Make":"SONY","Model":"ILCE-7M3","ShutterCount":9120}`, "Sony ILCE-7M3", "pass|9,120"},
+		{`{"Make":"FUJIFILM","Model":"X-T3","ImageCount":15022}`, "Fujifilm X-T3", "pass|15,022. A firmware update can reset this"},
+		{`{"Make":"Canon","Model":"Canon EOS 80D"}`, "Canon EOS 80D", "check|This Canon doesn't put it in photos"},
+		{`{"Make":"Canon","Model":"Canon EOS R6","ShutterCount":3100}`, "Canon EOS R6", "pass|3,100"},
+		{`{"Make":"NIKON CORPORATION","Model":"NIKON D3200"}`, "Nikon D3200", "check|Not in this photo. Take a new photo with the camera, saved as a normal JPEG"},
+	} {
+		var tag map[string]any
+		json.Unmarshal([]byte(c.json), &tag)
+		d := cameraDevice(Device{}, tag, "DSC_0001.JPG")
+		if d.Name != c.name || value(d, "Shutter count") != c.count {
+			t.Errorf("%s: %q %q", c.name, d.Name, value(d, "Shutter count"))
+		}
+	}
+}
+
+func TestNewestPhoto(t *testing.T) {
+	dir := t.TempDir()
+	if _, ok := readCard(dir); ok {
+		t.Error("an ordinary USB stick isn't a camera")
+	}
+	os.MkdirAll(dir+"/DCIM/100NIKON", 0o755)
+	if d, ok := readCard(dir); !ok || d.State != "action" {
+		t.Error("an empty card should ask for a photo")
+	}
+	for _, n := range []string{"DSC_0002.JPG", "DSC_0003.MOV", "._DSC_0009.JPG"} {
+		os.WriteFile(dir+"/DCIM/100NIKON/"+n, []byte("x"), 0o644)
+	}
+	if p := newestPhoto(dir); !strings.HasSuffix(p, "DSC_0002.JPG") {
+		t.Error(p)
+	}
+}
+
+func TestLaptop(t *testing.T) {
+	read := func(s string) Device {
+		var f laptopFacts
+		if err := json.Unmarshal([]byte(s), &f); err != nil {
+			t.Fatal(err)
+		}
+		return laptopDevice(Device{Name: "This computer"}, f)
+	}
+	d := read(`{"computer":{"maker":"LENOVO","model":"20W0005AUK","version":"ThinkPad T14 Gen 2i","serial":"PF3ABCDE"},"cpu":"11th Gen Intel(R) Core(TM) i5-1135G7 @ 2.40GHz",
+	 "ram":{"bytes":17179869184.0,"type":26,"sticks":2},"disks":[{"name":"SAMSUNG MZVLB512","bytes":512110190592.0,"kind":"SSD","bus":"NVMe","health":"Healthy"}],
+	 "windows":{"name":"Microsoft Windows 10 Home","version":"22H2","build":"19045","bits":"64-bit"},"activated":true,"graphics":["Intel(R) Iris(R) Xe Graphics"],
+	 "battery":[{"design":50000.0,"full":36500.0,"cycles":311}],"drivers":["Unknown device"],"crashes":0,"poweroffs":4,"problems":[]}`)
+	want(t, d, "Model", "|Lenovo ThinkPad T14 Gen 2i (20W0005AUK)", "Processor", "|Intel Core i5-1135G7", "RAM", "|16 GB DDR4 (2 sticks)", "Storage", "|512 GB NVMe SSD",
+		"Drive health", "pass|Healthy (SAMSUNG MZVLB512)", "Software", "|Windows 10 Home 22H2 64-bit (build 19045)", "Windows activated", "pass|Yes",
+		"Battery", "check|Holds 73% of what it did when new. Worn", "Charge cycles", "|311", "Missing drivers", "check|1: Unknown device",
+		"Blue screens, last 30 days", "pass|0", "Lost power suddenly, last 30 days", "check|4", "Graphics", "|Intel Iris Xe Graphics")
+	if d.Specs != "Lenovo ThinkPad T14 Gen 2i (20W0005AUK), Intel Core i5-1135G7, 16 GB RAM, 512 GB NVMe SSD, Windows 10 Home" {
+		t.Errorf("specs %q", d.Specs)
+	}
+	d = read(`{"computer":{"maker":"HP","model":"HP Pavilion 15","version":"Default string","serial":"To be filled by O.E.M."},"cpu":"AMD Ryzen 5 5500U with Radeon Graphics         ",
+	 "disks":[{"name":"ST1000","bytes":1000204886016,"kind":"HDD","bus":"SATA","health":"Warning"}],"battery":[],"problems":["ram: Access denied"]}`)
+	want(t, d, "Model", "|HP Pavilion 15", "Processor", "|AMD Ryzen 5 5500U", "RAM", "|Couldn't be read", "Storage", "|1 TB hard drive", "Battery", "check|None found",
+		"Drive health", "fail|Windows says this drive is starting to fail (ST1000)", "Software", "|Couldn't be read", "Missing drivers", "missing", "Serial number", "missing")
+}
