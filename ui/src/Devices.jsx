@@ -1,7 +1,7 @@
 // Phones and cameras: what the engine has read, and what to do to get one read.
 import { useState } from 'react'
 import Icon from './Icon.jsx'
-import Result from './Result.jsx'
+import Diagnostic from './Diagnostic.jsx'
 import { act } from './api.js'
 
 export default function Devices({ test, state }) {
@@ -10,7 +10,7 @@ export default function Devices({ test, state }) {
   const again = () => { setLooking(true); act('again').finally(() => setTimeout(() => setLooking(false), 4000)) }
   return (
     <div className="stack">
-      {list.map((d) => <Result key={d.id} d={d} />)}
+      {list.map((d) => <Diagnostic key={d.id} d={d} />)}
       <section className="card">
         <h2>{list.length ? 'Plug in another' : test.kind === 'camera' ? 'No camera found yet' : 'No phone found yet'}</h2>
         {test.kind === 'camera' ? (

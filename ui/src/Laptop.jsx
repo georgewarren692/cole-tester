@@ -1,12 +1,12 @@
 // Check this computer: run on a laptop being tested, or on the testing computer itself.
-import Result from './Result.jsx'
+import Diagnostic from './Diagnostic.jsx'
 import { act } from './api.js'
 
 export default function Laptop({ state }) {
   const me = state?.laptop
   return (
     <div className="stack">
-      {me ? <Result d={me} /> : (
+      {me ? <Diagnostic key={me.state === 'reading' ? 'r' : 'd'} d={me} /> : (
         <section className="card">
           <h2>Check this computer</h2>
           <p className="muted">Reads its processor, memory, storage, Windows version, battery, drive health, missing drivers and crashes. It only reads, and changes nothing.</p>

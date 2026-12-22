@@ -4,13 +4,13 @@ import Icon from './Icon.jsx'
 
 const WORDS = { pass: 'Fine', check: 'Check', fail: 'Problem' }
 
-export default function Result({ d }) {
+export default function Result({ d, title }) {
   const [copied, setCopied] = useState('')
   const copy = (what, text) => navigator.clipboard.writeText(text).then(() => setCopied(what), () => setCopied('fail'))
   const all = [d.name, ...d.rows.map((r) => r.label + ': ' + r.value), d.why ? "Couldn't read: " + d.why : ''].filter(Boolean).join('\n')
   return (
     <article className="card result">
-      <h2>{d.name}</h2>
+      <h2>{title || d.name}</h2>
       {d.state === 'reading' && <p className="note busy"><span className="spinner" />{d.note || 'Reading it. This can take up to a minute.'}</p>}
       {d.state !== 'reading' && d.note && <p className={d.state === 'ready' ? 'muted' : 'note'}>{d.note}</p>}
       {d.rows?.length > 0 && (
