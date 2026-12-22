@@ -6,6 +6,7 @@ import PhoneChecks, { rowsOf } from './PhoneChecks.jsx'
 import SensorChecks from './SensorChecks.jsx'
 import SaveBar from './SaveBar.jsx'
 import BatteryEntry, { batteryRows } from './BatteryEntry.jsx'
+import ImeiEntry, { imeiRows } from './ImeiEntry.jsx'
 import { act } from './api.js'
 
 export default function Devices({ test, state }) {
@@ -15,12 +16,14 @@ export default function Devices({ test, state }) {
   const [sensor, setSensor] = useState({})
   const [manual, setManual] = useState(false)
   const [battery, setBattery] = useState({})
+  const [imei, setImei] = useState({})
   const again = () => { setLooking(true); act('again').finally(() => setTimeout(() => setLooking(false), 4000)) }
   return (
     <div className="stack">
       {list.map((d) => test.kind === 'phone' ? (
-        <Diagnostic key={d.id} d={d} extra={[...batteryRows(battery[d.id]), ...rowsOf(tests[d.id])]}>
-          {d.ask === 'battery' && <BatteryEntry d={d} value={battery[d.id]} onChange={(b) => setBattery((x) => ({ ...x, [d.id]: b }))} />}
+        <Diagnostic key={d.id} d={d} extra={[...batteryRows(battery[d.id], d.id.startsWith('android:')), ...imeiRows(imei[d.id]), ...rowsOf(tests[d.id])]}>
+          {(d.asks || []).includes('battery') && <BatteryEntry d={d} value={battery[d.id]} onChange={(b) => setBattery((x) => ({ ...x, [d.id]: b }))} />}
+          {(d.asks || []).includes('imei') && <ImeiEntry value={imei[d.id]} onChange={(b) => setImei((x) => ({ ...x, [d.id]: b }))} />}
           <PhoneChecks device={d.id} session={tests[d.id]} />
         </Diagnostic>
       ) : (

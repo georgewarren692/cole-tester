@@ -28,6 +28,15 @@ func value(d Device, label string) string {
 	return "missing"
 }
 
+func asks(d Device, what string) bool {
+	for _, a := range d.Asks {
+		if a == what {
+			return true
+		}
+	}
+	return false
+}
+
 func want(t *testing.T, d Device, pairs ...string) {
 	t.Helper()
 	for i := 0; i < len(pairs); i += 2 {
@@ -231,8 +240,8 @@ func TestIPhone(t *testing.T) {
 	d := readIPhone(list[0])
 	want(t, d, "Model", "|iPhone 13", "Storage", "|128 GB", "Software", "|iOS 26.1", "Battery health", "check|Enter it from Settings, Battery, Battery Health",
 		"Charge cycles", "|412", "Find My", "pass|Off", "Serial number", "|F2L<&1", "Activation", "missing", "Managed", "missing")
-	if d.Ask != "battery" || d.Estimate != 85 {
-		t.Errorf("battery: ask %q, estimate %d", d.Ask, d.Estimate)
+	if !asks(d, "battery") || d.Estimate != 85 {
+		t.Errorf("battery: asks %v, estimate %d", d.Asks, d.Estimate)
 	}
 	if d.Specs != "iPhone 13, 128 GB, iOS 26.1" {
 		t.Errorf("specs %q", d.Specs)
@@ -250,7 +259,7 @@ func TestIPhone(t *testing.T) {
 		t.Errorf("one stuck question: %q %+v", d.Why, d.Rows)
 	}
 	f.stuck, f.oldPlace = "", true
-	if d := readIPhone(list[0]); d.Estimate != 85 || d.Ask != "battery" || value(d, "Charge cycles") != "|412" {
+	if d := readIPhone(list[0]); d.Estimate != 85 || !asks(d, "battery") || value(d, "Charge cycles") != "|412" {
 		t.Errorf("battery in the old place: %+v", d)
 	}
 	f.oldPlace = false
@@ -277,6 +286,12 @@ func TestAndroid(t *testing.T) {
 	d := androidDevice(Device{}, "R5C", func(c string) string { return samsung[c] })
 	want(t, d, "Model", "|Samsung SM-S911B", "Storage", "|256 GB", "RAM", "|8 GB", "Software", "|Android 16", "Battery health", "check|About 78%",
 		"Charge cycles", "|About 512", "Managed", "missing", "System software", "missing")
+	if !asks(d, "imei") {
+		t.Error("Android must ask for the IMEI (it can't be read over the cable)")
+	}
+	if asks(d, "battery") {
+		t.Error("this Samsung reports battery health, so it shouldn't ask for it")
+	}
 	if v := value(d, "Accounts"); !strings.HasPrefix(v, "check|2 still") {
 		t.Error(v)
 	}
@@ -287,7 +302,11 @@ func TestAndroid(t *testing.T) {
 		"dumpsys battery": "  health: 2\n", "dumpsys account": "  Accounts: 0\n", "dumpsys device_policy": "  Device Owner: \n    admin=x",
 		"cat /sys/class/power_supply/battery/cycle_count 2>/dev/null": "233\n"}
 	d = androidDevice(Device{}, "X", func(c string) string { return pixel[c] })
-	want(t, d, "Model", "|Google Pixel 7", "Charge cycles", "|233", "Accounts", "pass|None signed in", "Managed", "fail|Controlled by a company or school")
+	want(t, d, "Model", "|Google Pixel 7", "Charge cycles", "|233", "Accounts", "pass|None signed in", "Managed", "fail|Controlled by a company or school",
+		"Battery health", "missing")
+	if !asks(d, "imei") || !asks(d, "battery") {
+		t.Errorf("a non-Samsung phone should ask for IMEI and battery: %v", d.Asks)
+	}
 	if d = androidDevice(Device{}, "X", func(string) string { return "" }); d.State != "error" {
 		t.Error("no answer should be an error")
 	}
@@ -363,7 +382,7 @@ func TestBatteryInSettings(t *testing.T) {
 		}
 	}
 	d := iphoneDevice(Device{}, dict{"ProductType": "iPhone6,1", "DeviceClass": "iPhone", "ProductVersion": "12.5"}, nil, nil, nil, nil)
-	if d.Ask != "" || value(d, "Battery health") != "|Not shown on iPhones before the iPhone 6" {
+	if asks(d, "battery") || value(d, "Battery health") != "|Not shown on iPhones before the iPhone 6" {
 		t.Errorf("old iPhone: %+v", d)
 	}
 }

@@ -20,7 +20,7 @@ const STEP_MS = 260
 
 // The checks to show: the plan, plus anything extra the device gave, minus plan items it doesn't have once read.
 // Checks every device of its kind must have; a missing one is shown as not read. The rest only appear when found.
-const MUST = { apple: ['Model', 'Software', 'Battery health', 'Find My'], android: ['Model', 'Software', 'Battery health', 'Accounts'],
+const MUST = { apple: ['Model', 'Software', 'Battery health', 'Find My'], android: ['Model', 'Software', 'Accounts'],
   camera: ['Camera', 'Shutter count'], laptop: ['Processor', 'RAM', 'Storage', 'Software', 'Battery'] }
 
 function planOf(d) {
@@ -72,12 +72,13 @@ export default function Diagnostic({ d: raw, extra = [], children }) {
   const d = { ...raw, rows: (raw.rows || []).map((r) => extra.find((x) => x.label === r.label) || r) }
   extra = extra.filter((r) => !(raw.rows || []).some((x) => x.label === r.label))
   const ready = d.state === 'ready'
-  const checks = checksFor(d)
+  const all = [...(d.rows || []), ...extra]
+  const merged = { ...d, rows: all }
+  const checks = checksFor(d) // the cable reading only, so staff entries don't restart the animation
   const shown = useReveal(checks.length, ready)
   const done = ready && shown >= checks.length
-  const all = [...(d.rows || []), ...extra]
   const v = verdict(all)
-  const h = headline(d)
+  const h = headline(merged)
   const progress = !ready ? null : Math.round((Math.min(shown, checks.length) / Math.max(1, checks.length)) * 100)
 
   if (d.state === 'action' || d.state === 'error') {

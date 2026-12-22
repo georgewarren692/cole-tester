@@ -6,6 +6,11 @@ GitHub tags it, makes a Release from its entry here, builds the Windows installe
 
 Version numbers: **fix or small tweak** 1.2.0 → 1.2.1 · **new feature** 1.2.x → 1.3.0 · **big overhaul** 1.x → 2.0.0.
 
+## v1.4.0 · 22 Dec 2026
+- Storage now reads the same on iPhone and Android: the raw partition (a "128 GB" phone reads about 112 GB) is rounded up to the size it's sold as.
+- **IMEI** box on Android: Android can't give the IMEI over the cable, so staff dial *#06# and type it. It's checked for a valid 15-digit IMEI, with a dual-SIM option.
+- **Battery health** box on Android phones that don't report it over the cable (most non-Samsung): staff can type a figure from the battery menu or an app. Samsung phones still read it automatically.
+
 ## v1.3.0 · 22 Dec 2026
 - Updates itself: it checks for a new version when it opens and every few hours, downloads it quietly, then shows **Restart and update**. Settings has an Updates card with **Check now**.
 - iPhone battery health is now the exact figure from the phone's Settings: staff type the Maximum Capacity, and mark "Service recommended" or "Unknown part" if shown. Only asked on iPhones that show it (iPhone 6 and later, iOS 11.3 and later) and on iPads that do.

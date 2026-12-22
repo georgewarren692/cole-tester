@@ -215,6 +215,7 @@ func androidDevice(d Device, serial string, ask func(string) string) Device {
 		d.add("System software", "Changed from the maker's own", "check")
 	}
 	d.add("Serial number", serial, "")
+	d.Asks = append(d.Asks, "imei")
 	d.Specs = strings.Join(nonEmpty(d.Name, storage, joinIf(ram, " RAM"), version), ", ")
 	return d
 }
@@ -224,15 +225,7 @@ func androidStorage(df string) string {
 	for _, line := range strings.Split(df, "\n") {
 		if f := strings.Fields(line); len(f) >= 4 {
 			if kb, err := strconv.ParseInt(f[1], 10, 64); err == nil && kb > 0 {
-				gb := float64(kb) * 1024 / 1e9
-				for _, size := range []float64{8, 16, 32, 64, 128, 256, 512, 1024, 2048} {
-					if gb <= size*1.02 {
-						if size >= 1024 {
-							return fmt.Sprintf("%.0f TB", size/1024)
-						}
-						return fmt.Sprintf("%.0f GB", size)
-					}
-				}
+				return phoneStorage(kb * 1024)
 			}
 		}
 	}
@@ -273,11 +266,15 @@ func androidBattery(d *Device, dump, cycleFile string) {
 			mark = "check"
 		}
 		d.add("Battery health", fmt.Sprintf("About %d%%", health), mark)
-	} else if h, ok := field("health"); ok {
-		words := map[int][2]string{2: {"Good, but the phone gives no percentage", ""}, 3: {"Overheating", "fail"}, 4: {"Dead", "fail"}, 5: {"Over voltage", "fail"}, 6: {"Failed", "fail"}, 7: {"Too cold", "check"}}
-		if w, ok := words[h]; ok {
-			d.add("Battery health", w[0], w[1])
+	} else {
+		// No percentage (most non-Samsung phones). Show any warning the phone does give, and let staff enter a figure.
+		if h, ok := field("health"); ok {
+			words := map[int][2]string{3: {"Overheating", "fail"}, 4: {"Dead", "fail"}, 5: {"Over voltage", "fail"}, 6: {"Failed", "fail"}, 7: {"Too cold", "check"}}
+			if w, ok := words[h]; ok {
+				d.add("Battery health", w[0], w[1])
+			}
 		}
+		d.Asks = append(d.Asks, "battery")
 	}
 	if n, err := strconv.Atoi(strings.TrimSpace(cycleFile)); err == nil && n > 0 {
 		d.add("Charge cycles", strconv.Itoa(n), "")

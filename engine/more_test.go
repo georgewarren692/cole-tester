@@ -214,3 +214,23 @@ func TestKinectModel(t *testing.T) {
 		t.Fatal("model")
 	}
 }
+
+func TestPhoneStorage(t *testing.T) {
+	same := func(b int64, want string) {
+		if got := phoneStorage(b); got != want {
+			t.Errorf("phoneStorage(%d) = %q, want %q", b, got, want)
+		}
+	}
+	same(128_000_000_000, "128 GB")
+	same(119_000_000_000, "128 GB")
+	same(52_000_000_000, "64 GB")
+	same(230692864*1024, "256 GB")
+	same(500_000_000_000, "512 GB")
+	same(900_000_000_000, "1 TB")
+	same(1_900_000_000_000, "2 TB")
+	same(0, "")
+	// iPhone and Android must agree for the same real capacity.
+	if phoneStorage(128_000_000_000) != androidStorage("x 112000000 1 1 1 /data") {
+		t.Errorf("iPhone and Android disagree: %q vs %q", phoneStorage(128_000_000_000), androidStorage("x 112000000 1 1 1 /data"))
+	}
+}

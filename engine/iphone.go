@@ -568,7 +568,7 @@ func iphoneDevice(d Device, all, disk, findMy, managed, bat dict) Device {
 	size := num(disk, "TotalDiskCapacity")
 	d.add("Model", d.Name, "")
 	if size > 0 {
-		d.add("Storage", niceSize(size), "")
+		d.add("Storage", phoneStorage(size), "")
 	} else {
 		d.add("Storage", "Not given. Look in Settings > General > About", "")
 	}
@@ -580,7 +580,7 @@ func iphoneDevice(d Device, all, disk, findMy, managed, bat dict) Device {
 	health, cycles, known := appleBattery(bat)
 	switch shows := batteryInSettings(str(all, "ProductType"), str(all, "ProductVersion")); shows {
 	case "yes", "maybe":
-		d.Ask = "battery"
+		d.Asks = append(d.Asks, "battery")
 		if known {
 			d.Estimate = health
 		}
@@ -610,7 +610,7 @@ func iphoneDevice(d Device, all, disk, findMy, managed, bat dict) Device {
 	}
 	d.add("Serial number", str(all, "SerialNumber"), "")
 	d.add("IMEI", str(all, "InternationalMobileEquipmentIdentity"), "")
-	d.Specs = strings.Join(nonEmpty(d.Name, niceSize(size), system+" "+str(all, "ProductVersion")), ", ")
+	d.Specs = strings.Join(nonEmpty(d.Name, phoneStorage(size), system+" "+str(all, "ProductVersion")), ", ")
 	return d
 }
 

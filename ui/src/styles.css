@@ -391,3 +391,7 @@ h3.group { font-size: 13px; text-transform: uppercase; letter-spacing: .06em; co
 .pill-btn { border: 1px solid var(--line2); background: #fff; border-radius: 999px; padding: 6px 14px; font-weight: 600; font-size: 14px; transition: background .15s, border-color .15s, color .15s; }
 .pill-btn.on { background: var(--green-soft); border-color: #86EFAC; color: var(--green); }
 .pill-btn.on.service, .pill-btn.on.unknown { background: var(--amber-soft); border-color: #FCD34D; color: var(--amber); }
+
+.imei-input { font: 600 20px/1.2 "Segoe UI",system-ui,sans-serif; letter-spacing: 1px; padding: 9px 12px; }
+.imei-input.bad { border-color: #FCA5A5; }
+.field .ok { color: var(--green); }

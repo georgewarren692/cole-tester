@@ -24,10 +24,10 @@ type Device struct {
 	Specs string `json:"specs"`
 	Rows  []Row  `json:"rows"`
 	Why   string `json:"why"` // what couldn't be read, and the reason
-	// Ask: something staff read off the device itself, because it can't be read over the cable exactly.
-	// "battery": the iPhone's Settings, Battery, Battery Health figure. Estimate: COLE Tester's own reading, as a hint.
-	Ask      string `json:"ask,omitempty"`
-	Estimate int    `json:"estimate,omitempty"`
+	// Asks: things staff must read off the device itself, because they can't be read over the cable. "battery" (the
+	// Settings battery-health figure) and "imei". Estimate: COLE Tester's own battery reading, shown as a hint only.
+	Asks     []string `json:"asks,omitempty"`
+	Estimate int      `json:"estimate,omitempty"`
 }
 
 // add puts a line in, unless there is nothing to say.
@@ -52,6 +52,26 @@ func niceSize(b int64) string {
 		}
 	}
 	return fmt.Sprintf("%.0f GB", gb)
+}
+
+// phoneStorage turns a phone's raw storage reading into the size on the box. A phone's usable partition is always a
+// little under the marketed size (a "128 GB" phone reads about 112-128 GB), so it rounds up to the nearest size a
+// phone is sold as. iPhone and Android both use this, so they read the same. Not for drives, where the true size is
+// the whole point.
+func phoneStorage(b int64) string {
+	if b <= 0 {
+		return ""
+	}
+	gb := float64(b) / 1e9
+	for _, size := range []float64{8, 16, 32, 64, 128, 256, 512, 1024, 2048} {
+		if gb <= size*1.02 {
+			if size >= 1024 {
+				return fmt.Sprintf("%.0f TB", size/1024)
+			}
+			return fmt.Sprintf("%.0f GB", size)
+		}
+	}
+	return niceSize(b)
 }
 
 func commas(s string) string {
