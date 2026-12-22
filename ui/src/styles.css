@@ -381,7 +381,7 @@ h3.group { font-size: 13px; text-transform: uppercase; letter-spacing: .06em; co
 }
 
 /* Battery health from Settings */
-.battery-entry { border: 2px solid #FCD34D; background: linear-gradient(#FFFDF5, #fff); }
+/* battery entry: a plain card (no yellow) */
 .be-head { display: flex; justify-content: space-between; align-items: center; gap: 20px; }
 .be-input { display: flex; align-items: baseline; gap: 4px; padding: 6px 14px; border-radius: 14px; background: #fff; border: 2px solid var(--line2); transition: border-color .2s, box-shadow .2s; }
 .be-input:focus-within { border-color: var(--accent); box-shadow: 0 0 0 4px rgba(245,197,24,.25); }
@@ -392,6 +392,4 @@ h3.group { font-size: 13px; text-transform: uppercase; letter-spacing: .06em; co
 .pill-btn.on { background: var(--green-soft); border-color: #86EFAC; color: var(--green); }
 .pill-btn.on.service, .pill-btn.on.unknown { background: var(--amber-soft); border-color: #FCD34D; color: var(--amber); }
 
-.imei-input { font: 600 20px/1.2 "Segoe UI",system-ui,sans-serif; letter-spacing: 1px; padding: 9px 12px; }
-.imei-input.bad { border-color: #FCA5A5; }
 .field .ok { color: var(--green); }

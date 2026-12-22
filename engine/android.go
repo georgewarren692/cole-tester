@@ -215,7 +215,6 @@ func androidDevice(d Device, serial string, ask func(string) string) Device {
 		d.add("System software", "Changed from the maker's own", "check")
 	}
 	d.add("Serial number", serial, "")
-	d.Asks = append(d.Asks, "imei")
 	d.Specs = strings.Join(nonEmpty(d.Name, storage, joinIf(ram, " RAM"), version), ", ")
 	return d
 }
@@ -274,7 +273,6 @@ func androidBattery(d *Device, dump, cycleFile string) {
 				d.add("Battery health", w[0], w[1])
 			}
 		}
-		d.Asks = append(d.Asks, "battery")
 	}
 	if n, err := strconv.Atoi(strings.TrimSpace(cycleFile)); err == nil && n > 0 {
 		d.add("Charge cycles", strconv.Itoa(n), "")

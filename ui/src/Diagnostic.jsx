@@ -59,7 +59,7 @@ function headline(d) {
     return { kind: 'count', label: 'Shutter count', value: n ? n[0] : '—', note: n ? 'From the newest photo' : (r?.value || 'Waiting for a photo'), mark: r?.mark }
   }
   const r = find(d.kind === 'laptop' ? 'Battery' : 'Battery health'), n = r && /(\d+)%/.exec(r.value)
-  return { kind: 'gauge', label: 'Battery health', pct: n ? +n[1] : null, note: n ? (find('Charge cycles') ? find('Charge cycles').value + ' charge cycles' : r.value) : (r?.value || 'Reading…'), mark: r?.mark }
+  return { kind: 'gauge', label: 'Battery health', pct: n ? +n[1] : null, note: n ? (find('Charge cycles') ? find('Charge cycles').value + ' charge cycles' : r.value) : (r?.value || 'Not given over the cable'), mark: r?.mark }
 }
 
 const PICTURE = { phone: 'phone', camera: 'camera', laptop: 'laptop' }

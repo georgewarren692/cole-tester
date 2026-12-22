@@ -6,6 +6,9 @@ GitHub tags it, makes a Release from its entry here, builds the Windows installe
 
 Version numbers: **fix or small tweak** 1.2.0 → 1.2.1 · **new feature** 1.2.x → 1.3.0 · **big overhaul** 1.x → 2.0.0.
 
+## v1.4.1 · 22 Dec 2026
+- Removed the IMEI typing box and the Android battery-health box. Battery health still shows on the side, and Samsung phones that report it over the cable still read it automatically.
+
 ## v1.4.0 · 22 Dec 2026
 - Storage now reads the same on iPhone and Android: the raw partition (a "128 GB" phone reads about 112 GB) is rounded up to the size it's sold as.
 - **IMEI** box on Android: Android can't give the IMEI over the cable, so staff dial *#06# and type it. It's checked for a valid 15-digit IMEI, with a dual-SIM option.

@@ -286,11 +286,8 @@ func TestAndroid(t *testing.T) {
 	d := androidDevice(Device{}, "R5C", func(c string) string { return samsung[c] })
 	want(t, d, "Model", "|Samsung SM-S911B", "Storage", "|256 GB", "RAM", "|8 GB", "Software", "|Android 16", "Battery health", "check|About 78%",
 		"Charge cycles", "|About 512", "Managed", "missing", "System software", "missing")
-	if !asks(d, "imei") {
-		t.Error("Android must ask for the IMEI (it can't be read over the cable)")
-	}
-	if asks(d, "battery") {
-		t.Error("this Samsung reports battery health, so it shouldn't ask for it")
+	if len(d.Asks) != 0 {
+		t.Errorf("Android should ask for nothing now (no IMEI, no battery box): %v", d.Asks)
 	}
 	if v := value(d, "Accounts"); !strings.HasPrefix(v, "check|2 still") {
 		t.Error(v)
@@ -304,8 +301,8 @@ func TestAndroid(t *testing.T) {
 	d = androidDevice(Device{}, "X", func(c string) string { return pixel[c] })
 	want(t, d, "Model", "|Google Pixel 7", "Charge cycles", "|233", "Accounts", "pass|None signed in", "Managed", "fail|Controlled by a company or school",
 		"Battery health", "missing")
-	if !asks(d, "imei") || !asks(d, "battery") {
-		t.Errorf("a non-Samsung phone should ask for IMEI and battery: %v", d.Asks)
+	if len(d.Asks) != 0 {
+		t.Errorf("Android should ask for nothing: %v", d.Asks)
 	}
 	if d = androidDevice(Device{}, "X", func(string) string { return "" }); d.State != "error" {
 		t.Error("no answer should be an error")
