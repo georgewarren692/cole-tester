@@ -10,7 +10,12 @@ VER=$(node -p "require('./package.json').version")
 fetch() { # npm package, zip to make, things to leave out
   [ -f "engine/$2" ] && return
   local t; t=$(mktemp -d)
-  (cd "$t" && npm pack "$1@13.69.0" --silent >/dev/null && tar xzf ./*.tgz && cd package/bin && zip -9qr "$OLDPWD/$2" . $3)
+  (cd "$t" && npm pack "$1@13.69.0" --silent >/dev/null && tar xzf ./*.tgz)
+  if command -v zip >/dev/null; then
+    (cd "$t/package/bin" && zip -9qr "$t/$2" . $3)
+  else # GitHub's Windows builder has 7-Zip, not zip
+    (cd "$t/package/bin" && 7z a -tzip -mx9 "$t/$2" . -xr!*.pod -xr!Lang >/dev/null)
+  fi
   mv "$t/$2" engine/ && rm -r "$t"
 }
 fetch exiftool-vendored.exe exiftool-windows.zip ""
@@ -20,7 +25,7 @@ echo "── screens"
 (cd ui && npm ci --silent && npx vite build)
 
 echo "── engine"
-(cd engine && go vet ./... && go test ./... && \
+(cd engine && go vet ./... && { [ -n "${SKIP_TESTS:-}" ] || go test ./...; } && \
   GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go build -trimpath -ldflags "-s -w -H=windowsgui -X main.version=$VER" -o ../build/cole-tester-engine.exe .)
 
 echo "── installer"

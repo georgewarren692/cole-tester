@@ -1,0 +1,25 @@
+# Changelog
+
+Every COLE Tester version, newest first. The number comes from `package.json`. When a new version reaches `main`,
+GitHub tags it, makes a Release from its entry here, builds the Windows installer and attaches it to the Release as
+`COLE-Tester-Setup.exe` (`.github/workflows/release.yml`). COLE's Settings links to the newest one.
+
+Version numbers: **fix or small tweak** 1.2.0 → 1.2.1 · **new feature** 1.2.x → 1.3.0 · **big overhaul** 1.x → 2.0.0.
+
+## v1.2.0 · 22 Dec 2026
+- Wii Remotes and Wii Remote Plus over Bluetooth: every button, motion, the pointer camera, battery, rumble and lights, plus whatever is plugged in (Nunchuk, Classic Controller, guitar, drums, DJ Hero turntable).
+- Wii Balance Board: the weight on each corner in kg.
+- Guitars, drums and dance mats by USB: press each part when asked, so any make works.
+- Kinect: which parts Windows sees and whether they work, the colour camera, the microphones, and an infrared check.
+- PlayStation Move and Navigation, Skylanders / Disney Infinity / Lego Dimensions portals, Buzz! buzzers.
+- Every hands-on test has an animated picture and a progress ring. The home screen is grouped.
+
+## v1.1.0 · 22 Dec 2026
+- Phone tests on the phone itself: scan a QR code on the shop Wi-Fi to test the screen, touch, speakers, microphone, cameras, buttons, Face ID and more.
+- Drives and memory cards: health, wear, real size (catches fakes) and speed.
+- Cameras: lens, firmware, dead pixels and sensor dust.
+- MIDI keyboards and pads, webcams.
+- Test history, staff names, and a printable one-page report.
+
+## v1.0.0 · 22 Dec 2026
+- First version: a Windows app with an animated diagnostic for iPhones, Android phones, cameras and laptops, plus the controller, wheel, keyboard, mouse and sound tests.
