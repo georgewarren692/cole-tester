@@ -56,6 +56,8 @@ type fakePhone struct {
 	findMy    bool
 	stuck     string // a question it never answers
 	oldPlace  bool   // battery figures only in the last place looked
+	isWatch   bool
+	watch     *fakePhone // the watch paired with it
 }
 
 func (f *fakePhone) listen(t *testing.T) {
@@ -107,6 +109,14 @@ func (f *fakePhone) mux(c net.Conn) {
 				f.lockdown(c)
 			} else if port == 50001 {
 				f.diagnostics(c)
+			} else if port == 50002 {
+				f.companion(f.tls(c))
+			} else if port >= 51000 && f.watch != nil { // passed on to the watch: 51000 is its lockdown
+				if port == 51000 {
+					f.watch.lockdown(c)
+				} else {
+					f.watch.diagnostics(c)
+				}
 			}
 			return
 		case "ReadBUID":
@@ -169,12 +179,16 @@ func (f *fakePhone) lockdown(c net.Conn) {
 			case q["Domain"] == "com.apple.disk_usage" && q["Key"] == nil || q["Key"] == f.stuck && f.stuck != "":
 				time.Sleep(time.Hour) // a real phone adds up everything on it
 			case q["Domain"] == "com.apple.disk_usage":
-				say(c, dict{"Value": 128000000000})
+				say(c, dict{"Value": map[bool]int{true: 31000000000, false: 128000000000}[f.isWatch]})
 			case q["Domain"] == "com.apple.fmip":
 				say(c, dict{"Value": f.findMy})
 			case q["Domain"] == "com.apple.mobile.chaperone":
 				say(c, dict{"Value": false})
 			default:
+				if f.isWatch {
+					say(c, dict{"Value": dict{"ProductType": "Watch6,15", "ProductVersion": "11.2", "SerialNumber": "WATCHSERIAL", "InternationalMobileEquipmentIdentity": "350000000000002"}})
+					continue
+				}
 				say(c, dict{"Value": dict{"ProductType": "iPhone14,5", "ProductVersion": "26.1", "DeviceClass": "iPhone", "SerialNumber": "F2L<&1", "InternationalMobileEquipmentIdentity": "350000000000001", "ActivationState": "Activated"}})
 			}
 		case "Pair":
@@ -197,7 +211,7 @@ func (f *fakePhone) lockdown(c net.Conn) {
 			say(c, dict{"SessionID": "1", "EnableSessionSSL": true})
 			c, open = f.tls(c), true
 		case "StartService":
-			say(c, dict{"Port": 50001, "EnableServiceSSL": true})
+			say(c, dict{"Port": map[bool]int{true: 50002, false: 50001}[q["Service"] == companion], "EnableServiceSSL": true})
 		}
 	}
 }
@@ -381,5 +395,61 @@ func TestBatteryInSettings(t *testing.T) {
 	d := iphoneDevice(Device{}, dict{"ProductType": "iPhone6,1", "DeviceClass": "iPhone", "ProductVersion": "12.5"}, nil, nil, nil, nil)
 	if asks(d, "battery") || value(d, "Battery health") != "|Not shown on iPhones before the iPhone 6" {
 		t.Errorf("old iPhone: %+v", d)
+	}
+}
+
+// companion is the iPhone's service for its watch: the list, what it knows, and passing ports on.
+func (f *fakePhone) companion(c net.Conn) {
+	for {
+		q, ok := hear(c)
+		if !ok {
+			return
+		}
+		switch q["Command"] {
+		case "GetDeviceRegistry":
+			if f.watch == nil {
+				say(c, dict{"Error": "NoPairedWatches"})
+				continue
+			}
+			b := []byte(`<plist version="1.0"><dict><key>PairedDevicesArray</key><array><string>WATCH-1</string></array></dict></plist>`)
+			c.Write(append(binary.BigEndian.AppendUint32(nil, uint32(len(b))), b...))
+		case "GetValueFromRegistry":
+			if q["GetValueKeyKey"] == "ProductType" && q["GetValueGizmoUDIDKey"] == "WATCH-1" {
+				say(c, dict{"RetrievedValueDictionary": dict{"ProductType": "Watch6,15"}})
+			} else {
+				say(c, dict{"Error": "UnsupportedWatchKey"})
+			}
+		case "StartForwardingServicePort":
+			if num(q, "GizmoRemotePortNumber") == lockdownPort {
+				say(c, dict{"CompanionProxyServicePort": 51000})
+			} else {
+				say(c, dict{"CompanionProxyServicePort": 51001})
+			}
+		}
+	}
+}
+
+func TestWatch(t *testing.T) {
+	key, _ := rsa.GenerateKey(rand.Reader, 2048)
+	f := &fakePhone{key: key}
+	f.listen(t)
+	if list, why := readWatches(); len(list) != 0 || !strings.Contains(why, "Pair the watch first") {
+		t.Fatalf("no watch: %v %q", list, why)
+	}
+	f.watch = &fakePhone{key: key, isWatch: true, findMy: true, pairError: "PairingDialogResponsePending"}
+	list, _ := readWatches()
+	if len(list) != 1 || list[0].Type != "Watch6,15" || !strings.Contains(list[0].Note, "tap Trust") {
+		t.Fatalf("before Trust, what the iPhone knows: %+v", list)
+	}
+	f.watch.pairError = ""
+	list, _ = readWatches()
+	w := list[0]
+	if w.Serial != "WATCHSERIAL" || w.IMEI != "350000000000002" || w.Software != "11.2" || w.Storage != "32 GB" || w.Battery != 85 || w.Cycles != 412 || w.Lock != "on" || w.Note != "" || w.Missing != "" {
+		t.Fatalf("%+v", w)
+	}
+	// Remembered: the watch isn't asked to trust this computer twice. And the iPhone itself still reads as before.
+	f.watch.pairError, f.watch.findMy = "ShouldNotPairAgain", false
+	if list, _ = readWatches(); list[0].Lock != "off" || list[0].Serial != "WATCHSERIAL" {
+		t.Fatalf("second read: %+v", list[0])
 	}
 }

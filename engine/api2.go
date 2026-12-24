@@ -165,6 +165,14 @@ func addAPI(m *http.ServeMux, post func(string, func(*http.Request) (any, error)
 	})
 
 	addColeAPI(post, get)
+	post("/api/watch", func(*http.Request) (any, error) {
+		list, why := readWatches()
+		if len(list) == 0 {
+			return nil, errors.New(why)
+		}
+		return list, nil
+	})
+	addPS3API(m, post, get)
 
 	get("/api/settings", func(*http.Request) any { return loadSettings() })
 	post("/api/settings", func(r *http.Request) (any, error) {

@@ -78,7 +78,15 @@ func cleanSKU(s string) (string, error) {
 	return strings.ToUpper(m[1]) + m[2] + strings.ToLower(m[3]), nil
 }
 
-// coleAddress tidies what staff typed or pasted from the browser: "192.168.1.5:5000/#x" is http://192.168.1.5:5000.
+// coleHome is where COLE is, the same address its desktop app uses. COLE_ADDRESS changes it, for testing.
+func coleHome() string {
+	if a := os.Getenv("COLE_ADDRESS"); a != "" {
+		return a
+	}
+	return "http://192.168.1.16:5000"
+}
+
+// coleAddress tidies an address: "192.168.1.5:5000/#x" is http://192.168.1.5:5000.
 func coleAddress(s string) (string, error) {
 	s = strings.TrimSpace(s)
 	if !strings.Contains(s, "://") {
@@ -86,7 +94,7 @@ func coleAddress(s string) (string, error) {
 	}
 	u, err := url.Parse(s)
 	if err != nil || u.Host == "" || (u.Scheme != "http" && u.Scheme != "https") {
-		return "", errors.New("That isn't an address. Copy it from the browser with COLE open.")
+		return "", errors.New("That isn't an address. It should look like http://192.168.1.16:5000.")
 	}
 	return u.Scheme + "://" + u.Host, nil
 }
@@ -109,12 +117,12 @@ func askCole(c coleLink, method, path string, body, out any) (int, error) {
 	r, err := coleHTTP.Do(req)
 	if err != nil {
 		logf("COLE: %v", err)
-		return 0, errors.New("Can't reach COLE at " + c.Address + ". Check this computer can open COLE in its browser.")
+		return 0, errors.New("Can't reach COLE. Check this computer is on the shop network or the VPN, and can open COLE.")
 	}
 	defer r.Body.Close()
 	b, _ := io.ReadAll(io.LimitReader(r.Body, 1<<20))
 	if to := r.Header.Get("Location"); to != "" && r.StatusCode/100 == 3 {
-		return r.StatusCode, errors.New("COLE has moved to " + to + ". Link this computer with that address.")
+		return r.StatusCode, errors.New("COLE has moved to " + to + ".")
 	}
 	if r.StatusCode != 200 {
 		var e struct{ Error string }
@@ -282,9 +290,9 @@ func addColeAPI(post func(string, func(*http.Request) (any, error)), get func(st
 	read := func(r *http.Request, v any) { json.NewDecoder(io.LimitReader(r.Body, 4096)).Decode(v) }
 	get("/api/cole", func(*http.Request) any { return coleState() })
 	post("/api/cole/link", func(r *http.Request) (any, error) {
-		var in struct{ Address, Code string }
+		var in struct{ Code string }
 		read(r, &in)
-		if err := linkCole(in.Address, in.Code); err != nil {
+		if err := linkCole(coleHome(), in.Code); err != nil {
 			return nil, err
 		}
 		return coleState(), nil

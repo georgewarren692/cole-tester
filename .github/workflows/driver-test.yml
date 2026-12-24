@@ -1,0 +1,22 @@
+name: Driver test
+on:
+  push:
+    branches: [driver-test]
+jobs:
+  test:
+    runs-on: windows-latest
+    defaults: { run: { shell: bash } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with: { go-version: '1.24' }
+      - run: |
+          mkdir -p engine/ui && echo x > engine/ui/index.html && echo x > engine/exiftool-windows.zip
+          cd engine
+          set +e
+          out=$(COLE_TESTER_DRIVER_TEST=1 go test -v -run 'TestSetupSizes|TestUseWinUSB' . 2>&1); code=$?
+          echo "$out"
+          grep -n "MS_COMP\|ClassGuid\|ExcludeFromSelect\|WinUsb_DeviceDesc" /c/Windows/INF/winusb.inf | head
+          msg=$(echo "$out" | tail -25 | sed ':a;N;$!ba;s/%/%25/g;s/\r//g;s/\n/%0A/g')
+          echo "::notice title=driver::$msg"
+          exit $code

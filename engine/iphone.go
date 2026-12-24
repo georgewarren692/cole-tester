@@ -48,6 +48,15 @@ var appleModels = func() map[string]string { m := map[string]string{}; json.Unma
 type muxPhone struct {
 	id   int64
 	udid string
+	// For a watch, which is reached through its iPhone (watch.go). nil: straight down the cable.
+	dial func(port uint16) (net.Conn, error)
+}
+
+func (p muxPhone) connect(port uint16) (net.Conn, error) {
+	if p.dial != nil {
+		return p.dial(port)
+	}
+	return muxConnect(p.id, port)
 }
 
 func muxDial() (net.Conn, error) {
@@ -108,7 +117,7 @@ func muxPhones() ([]muxPhone, error) {
 		if id == 0 {
 			id = num(p, "DeviceID")
 		}
-		out = append(out, muxPhone{id, str(p, "SerialNumber")})
+		out = append(out, muxPhone{id: id, udid: str(p, "SerialNumber")})
 	}
 	return out, nil
 }
@@ -239,7 +248,8 @@ func newPair(c net.Conn, p muxPhone) (dict, error) {
 		rec["EscrowBag"] = bag
 	}
 	data := writePlist(rec)
-	if m, err := muxDial(); err == nil { // Apple's driver remembers it, so the phone only asks once
+	if p.dial != nil { // a watch: Apple's driver has no record of it, so it's only kept here
+	} else if m, err := muxDial(); err == nil { // Apple's driver remembers it, so the phone only asks once
 		a, err := muxAsk(m, dict{"MessageType": "SavePairRecord", "PairRecordID": p.udid, "PairRecordData": data, "DeviceID": p.id})
 		m.Close()
 		if n, ok := a["Number"].(int64); err == nil && ok && n == 0 && loadPair(p.udid) != nil {
@@ -362,7 +372,7 @@ func startSession(c net.Conn, rec dict) (net.Conn, error) {
 // ask puts one question, on a new line if the last one broke.
 func (l *phoneLine) ask(q dict) (dict, error) {
 	if l.c == nil {
-		c, err := muxConnect(l.p.id, lockdownPort)
+		c, err := l.p.connect(lockdownPort)
 		if err != nil {
 			return nil, err
 		}
@@ -401,23 +411,24 @@ func (l *phoneLine) value(places ...[2]string) (v any, err error) {
 	return nil, err
 }
 
-func readIPhone(p muxPhone) Device {
-	d := Device{ID: "apple:" + p.udid, Kind: "phone", Name: "iPhone or iPad", State: "error"}
-	c, err := muxConnect(p.id, lockdownPort)
+// trusted opens a conversation with a phone, asking for its trust if this computer doesn't have it yet. If it can't,
+// the Device says what staff should do.
+func trusted(p muxPhone, d Device) (*phoneLine, Device) {
+	c, err := p.connect(lockdownPort)
 	if err != nil {
 		d.Note = "Couldn't talk to it. Unplug it, unlock it and plug it back in."
-		return d
+		return nil, d
 	}
 	rec := loadPair(p.udid)
-	var trusted net.Conn
+	var open net.Conn
 	if rec != nil {
-		if trusted, err = startSession(c, rec); err != nil { // the phone has forgotten this computer
+		if open, err = startSession(c, rec); err != nil { // the phone has forgotten this computer
 			c.Close()
 			os.Remove(pairFile(p.udid))
 			rec = nil
-			if c, err = muxConnect(p.id, lockdownPort); err != nil {
+			if c, err = p.connect(lockdownPort); err != nil {
 				d.Note = "Couldn't talk to it. Unplug it, unlock it and plug it back in."
-				return d
+				return nil, d
 			}
 		}
 	}
@@ -436,20 +447,29 @@ func readIPhone(p muxPhone) Device {
 					d.Note += " If the Mac asks to let an accessory connect, choose Allow."
 				}
 			}
-			return d
+			return nil, d
 		}
-		if trusted, err = startSession(c, rec); err != nil {
+		if open, err = startSession(c, rec); err != nil {
 			c.Close()
 			d.Note = "It's trusted now, but it didn't answer. Press Check again."
-			return d
+			return nil, d
 		}
 	}
-	l := &phoneLine{p: p, rec: rec, c: trusted}
-	defer func() {
-		if l.c != nil {
-			l.c.Close()
-		}
-	}()
+	return &phoneLine{p: p, rec: rec, c: open}, d
+}
+
+func (l *phoneLine) close() {
+	if l.c != nil {
+		l.c.Close()
+	}
+}
+
+func readIPhone(p muxPhone) Device {
+	l, d := trusted(p, Device{ID: "apple:" + p.udid, Kind: "phone", Name: "iPhone or iPad", State: "error"})
+	if l == nil {
+		return d
+	}
+	defer l.close()
 
 	r, err := l.ask(dict{"Request": "GetValue"})
 	all, _ := r["Value"].(dict)
@@ -494,7 +514,7 @@ func iphoneBattery(l *phoneLine) (dict, error) {
 	if err != nil {
 		return nil, err
 	}
-	line, err := muxConnect(l.p.id, uint16(num(s, "Port")))
+	line, err := l.p.connect(uint16(num(s, "Port")))
 	if err != nil {
 		return nil, err
 	}
