@@ -154,7 +154,7 @@ var KINDS = [
    manual:["Touchpad swipe","Adaptive triggers","Mute button and microphone","Headset socket","Holds charge"]},
   {id:"ps4",  name:"PS4 DualShock 4", tip:"Micro-USB data cable", layout:"level", names:PS, count:18, optional:[], match:/054c.*(05c4|09cc|0ba0)/i,
    manual:["Touchpad swipe","Light bar","Headset socket","Holds charge"]},
-  {id:"ps3",  name:"PS3 DualShock 3", tip:"Mini-USB. Windows usually needs an extra driver.", layout:"level", names:named(PS,{8:"Select",9:"Start"}), count:17, optional:[16], match:/054c.*0268/i,
+  {id:"ps3",  name:"PS3 DualShock 3", tip:"Mini-USB data cable", layout:"level", names:named(PS,{8:"Select",9:"Start"}), count:17, optional:[16], match:/054c.*0268/i,
    manual:["Holds charge"]},
   {id:"nsp",  name:"Switch Pro Controller", tip:"USB-C data cable", layout:"offset", names:["B","A","Y","X","L","R","ZL","ZR","Minus","Plus","Left stick click","Right stick click","D-pad up","D-pad down","D-pad left","D-pad right","Home","Capture"], count:18, optional:[], digital:true, match:/057e.*2009|pro controller/i,
    manual:["Motion controls","NFC (amiibo)","Holds charge"]},
@@ -203,7 +203,11 @@ TESTS.pads.manual = MANUAL_ALL;
 KINDS.forEach(function (k) { k.cat = "pads"; });
 KINDS = KINDS.concat(OTHERS);
 function test() { return TESTS[S.cat]; }
-function steps() { var k = S.kind && kind(); return k && k.steps || test().steps || TESTS.pads.steps; }
+function steps() {
+  var k = S.kind && kind(), list = k && k.steps || test().steps || TESTS.pads.steps;
+  // A PS3 controller read directly gives more than a browser can: how hard each button is pressed, and motion.
+  return S.kind === "ps3" && S.six.on ? list.slice(0, 7).concat([["six","Pressure and motion"]], list.slice(7)) : list;
+}
 function usesPad() { return S.cat === "pads" || S.cat === "wheels"; }   // read through the browser's controller support
 function numbered() { return S.cat === "wheels" || (lastPad ? !standard(lastPad) : !!S.odd); }
 
@@ -211,8 +215,9 @@ function numbered() { return S.cat === "wheels" || (lastPad ? !standard(lastPad)
 var S, EMBED = new URLSearchParams(location.search).has("embed");   // shown inside COLE Tester
 function fresh(cat) {
   S = {cat:cat || null, kind:cat === "mice" ? "mouse" : null, step:!cat ? "home" : TESTS[cat].plug ? "plug" : "setup", ans:{}, ax:{}, steady:{state:"idle"}, dirs:{}, keys:{}, lastKey:"", mouse:newMouse(), btn:{}, allLit:null, trig:{}, rumble:null, hand:{}, note:"", drops:0, pair:0,
-       drift:newDrift(), play:newPlay(), range:{L:new Array(SECTORS).fill(0), R:new Array(SECTORS).fill(0)}, last:{}};
+       six:newSix(), drift:newDrift(), play:newPlay(), range:{L:new Array(SECTORS).fill(0), R:new Array(SECTORS).fill(0)}, last:{}};
 }
+function newSix() { return {on:false, hard:{}, lo:null, hi:null, battery:""}; }
 function newMouse() {
   return {btn:{}, n:{0:0,2:0}, bounce:{0:0,2:0}, up:{}, downAt:0, held:0, wheel:{phase:0, begun:false, n:[0,0], wrong:0}, path:[]};
 }
@@ -234,9 +239,72 @@ function pct(v) { return (v * 100).toFixed(v < 0.2 ? 1 : 0) + "%"; }
 function mean(a) { return a.length ? a.reduce(function (x, y) { return x + y; }, 0) / a.length : 0; }
 function worst(list) { return ["fail","todo","check","pass"].find(function (w) { return list.indexOf(w) >= 0; }) || "none"; }
 
+/* ── PS3 CONTROLLERS ── read by COLE Tester itself, not the browser (engine/ps3.go), and made to look like any other. */
+var PS3 = {pad:null, status:null, feed:null, busy:false, error:""};
+function ps3Watch() {   // only while the Controllers page is open
+  var want = !!HERE && S.cat === "pads";
+  if (want && !PS3.timer) { PS3.timer = setInterval(ps3Ask, 1500); ps3Ask(); }
+  if (!want && PS3.timer) { clearInterval(PS3.timer); PS3.timer = 0; }
+  if (want && PS3.status && PS3.status.supported && !PS3.feed) {
+    PS3.feed = new EventSource("/api/ps3/live");
+    PS3.feed.onmessage = function (e) {
+      var d = JSON.parse(e.data); if (!d) { PS3.pad = null; return; }
+      PS3.pad = {id:"PS3 controller (054c 0268)", index:90, connected:true, mapping:"standard", axes:d.axes, motion:d.motion, battery:d.battery,
+        buttons:d.pressed.map(function (on, i) { return {pressed:on, value:d.pressure[i]}; }), vibrationActuator:{playEffect:ps3Rumble}};
+    };
+  }
+  if (!want && PS3.feed) { PS3.feed.close(); PS3.feed = null; PS3.pad = null; }
+}
+function ps3Ask() {
+  ps3Watch(); if (!PS3.timer || PS3.busy) return;
+  fetch("/api/ps3", {cache:"no-store"}).then(function (r) { return r.json(); }).then(function (s) {
+    if (PS3.busy || JSON.stringify(s) === JSON.stringify(PS3.status)) return;
+    PS3.status = s; ps3Watch(); if (S.step === "setup" && S.cat === "pads") draw();
+  }).catch(function () {});
+}
+function ps3Post(path, body) {
+  return fetch("/api/ps3/" + path, {method:"POST", headers:{"X-Token":HERE.token, "Content-Type":"application/json"}, body:JSON.stringify(body)})
+    .then(function (r) { return r.json().then(function (j) { if (!r.ok) throw new Error(j.error || "Something went wrong"); return j; }); });
+}
+function ps3Rumble(kind, o) { return ps3Post("rumble", {side:o.strongMagnitude ? "L" : "R"}); }
+function ps3Setup(undo) {
+  PS3.busy = true; PS3.error = ""; draw();
+  ps3Post("setup", {undo:undo}).then(function (s) { PS3.status = s; }, function (e) { PS3.error = e.message; }).then(function () { PS3.busy = false; if (S.step === "setup") draw(); });
+}
+function ps3Panel() {
+  var s = PS3.status; if (S.cat !== "pads" || !s || !s.supported || !(s.here || S.kind === "ps3")) return "";
+  var text = PS3.busy ? "<p class='say'>Setting it up. Choose <b>Yes</b> when Windows asks…</p>" :
+    !s.here ? "<p>Plug the PS3 controller in with a <b>mini-USB cable that carries data</b>. Some cables only charge.</p>" :
+    !s.ready ? "<p>A PS3 controller is plugged in. Windows can't read one by itself, so it needs setting up <b>once for this USB socket</b>. Windows will ask for permission.</p>" +
+      "<div class='row'><button type='button' class='btn main' data-act='ps3setup'>Set it up</button></div><p class='muted'>Until you undo it, PS3 controllers in this socket only work in COLE Tester, not in games.</p>" :
+    s.problem ? "<p>" + esc(s.problem) + "</p>" :
+    "<p>The PS3 controller is ready. Use this same USB socket next time.</p><div class='row'><button type='button' class='btn' data-act='ps3undo'>Undo for this socket</button></div>";
+  return "<div class='found' style='margin-top:18px'><h3 style='margin-top:0'>PS3 controller</h3>" + text + (PS3.error ? "<p role='alert'><span class='tag check'>Check</span> " + esc(PS3.error) + "</p>" : "") + "</div>";
+}
+/* Pressure: the hardest each button has been pressed. Motion: how far it has been tilted each way. */
+var HARD = [0,1,2,3,4,5,12,13,14,15], TILT = 120;   // one full tilt is about 113 each way
+function trackSix(pad) {
+  var q = S.six; q.battery = pad.battery;
+  HARD.forEach(function (i) { q.hard[i] = Math.max(q.hard[i] || 0, pad.buttons[i].value); });
+  if (S.step !== "six") return;
+  q.lo = pad.motion.map(function (v, i) { return q.lo ? Math.min(q.lo[i], v) : v; });
+  q.hi = pad.motion.map(function (v, i) { return q.hi ? Math.max(q.hi[i], v) : v; });
+}
+function tilted(i) { return S.six.lo ? Math.min(1, (S.six.hi[i] - S.six.lo[i]) / TILT) : 0; }
+function judgeSix() {
+  var q = S.six, k = kind(), soft = HARD.filter(function (i) { return (q.hard[i] || 0) < 0.8; }), done = q.done || S.step !== "six";
+  var moved = tilted(0) >= 1 && tilted(1) >= 1;
+  if (!q.lo) return {mark:"todo", text:"Not started"};
+  if (!soft.length && moved) return {mark:"pass", text:"Every button feels pressure and the motion sensor works"};
+  var out = [];
+  if (soft.length) out.push("Full pressure not reached: " + soft.map(function (i) { return k.names[i] + " " + Math.round((q.hard[i] || 0) * 100) + "%"; }).join(", "));
+  if (!moved) out.push("The motion sensor didn't see a full tilt");
+  return {mark:done ? "check" : "todo", text:out.join(". ")};
+}
+
 /* ── READING THE CONTROLLER ── */
 function readPads() {
-  try { return Array.prototype.filter.call(navigator.getGamepads(), function (p) { return p && p.connected; }); }
+  try { return Array.prototype.filter.call(navigator.getGamepads(), function (p) { return p && p.connected; }).concat(PS3.pad || []); }
   catch (e) { return null; }
 }
 function standard(pad) { return !!pad && pad.mapping === "standard"; }
@@ -294,6 +362,7 @@ function track(pad, now) {
       if (t.max > 0.5) t.rest = v > 0.5 ? null : (t.rest === null ? v : Math.min(t.rest, v));
     });
   }
+  if (pad.motion) { S.six.on = true; trackSix(pad); }
   var st = sticks(pad);
   if (S.step === "drift") trackDrift(st, now);
   if (S.step === "play") trackPlay(st, now);
@@ -413,7 +482,7 @@ function trackRange(st) {
 }
 
 /* ── JUDGING ── each returns {mark, text}. */
-function judges() { return {buttons:judgeButtons, triggers:judgeTriggers, drift:judgeDrift, play:judgePlay, range:judgeRange, rumble:judgeRumble, hand:judgeHand,
+function judges() { return {buttons:judgeButtons, triggers:judgeTriggers, drift:judgeDrift, play:judgePlay, range:judgeRange, rumble:judgeRumble, six:judgeSix, hand:judgeHand,
   axes:judgeAxes, dirs:judgeDirs, keys:judgeKeys, mbtn:judgeMouseButtons, mclick:judgeClicks, mwheel:judgeWheel,
   mmove:function () { return judgeAsk(["move"]); }, sides:function () { return judgeAsk(["side","loud"]); }, crackle:function () { return judgeAsk(["crackle"]); }, pitch:function () { return judgeAsk(["low","high"]); }}; }
 function kind() { return KINDS.find(function (k) { return k.id === S.kind; }); }
@@ -507,7 +576,7 @@ function tellApp() {
     steps().slice(1, -1).map(function (s) {
       var j = m[s[0]], open = j.mark === "todo" || j.mark === "part" || j.mark === "none";
       return {label:s[1], value:(open ? "Not tested. " : "") + j.text, mark:j.mark === "none" ? "" : open ? "check" : j.mark};
-    }), S.drops ? [{label:"Connection", value:"Lost contact " + S.drops + (S.drops === 1 ? " time" : " times") + " during the test", mark:"check"}] : [])}}, location.origin);
+    }), S.six.battery ? [{label:"Battery", value:S.six.battery, mark:""}] : [], S.drops ? [{label:"Connection", value:"Lost contact " + S.drops + (S.drops === 1 ? " time" : " times") + " during the test", mark:"check"}] : [])}}, location.origin);
 }
 function verdict() {
   var m = marks(), list = Object.keys(m).map(function (k) { return m[k].mark; });
@@ -559,7 +628,7 @@ var VIEWS = {
         var seen = lastPad && k.match && k.match.test(lastPad.id);
         return "<button type='button' class='kind' data-kind='" + k.id + "' aria-pressed='" + (S.kind === k.id) + "'><b>" + esc(k.name) + "</b><span>" + esc(k.tip) + "</span>" +
           (seen ? "<br><span class='seen'>" + (k.match === XBOX_ID ? "Xbox controller plugged in" : "Plugged in now") + "</span>" : "") + "</button>";
-      }).join("") + "</div>" +
+      }).join("") + "</div>" + ps3Panel() +
       "<div class='foot'><button type='button' class='btn main next' data-act='next'" + (ready ? "" : " disabled") + ">Start testing</button></div>";
   },
   buttons: function () {
@@ -609,6 +678,13 @@ var VIEWS = {
     return "<h2>Rumble</h2><p>" + (can ? "Hold the controller and try each side. Each buzz lasts about a second." : "This browser can't rumble this controller. If it should have rumble, check it on a console.") + "</p>" +
       "<div class='row'><button type='button' class='btn' data-rumble='L'" + (can ? "" : " disabled") + ">Rumble left side</button><button type='button' class='btn' data-rumble='R'" + (can ? "" : " disabled") + ">Rumble right side</button></div>" +
       "<p id='rmsg' class='muted' role='status'></p><h3>What did you feel?</h3>" + pick("rumble", [["yes","Both sides"],["one","Only one side"],["no","Nothing"],["na","Can't test"]], S.rumble) + foot();
+  },
+  six: function () {
+    var k = kind();
+    return "<h2>Pressure and motion</h2><p>Press each button <b>as hard as you would in a game</b>, then tilt the controller fully left, right, forwards and back.</p><div class='two'><div>" +
+      HARD.map(function (i) { return "<h3 style='margin:8px 0 4px'>" + esc(k.names[i]) + " <span id='pv" + i + "'></span></h3><div class='bar'><i id='pb" + i + "'></i></div>"; }).join("") + "</div><div>" +
+      ["Tilt left and right","Tilt forwards and back"].map(function (n, i) { return "<h3 style='margin:8px 0 4px'>" + n + "</h3><div class='bar'><i id='mb" + i + "'></i></div>"; }).join("") +
+      "<p id='sixbat' class='muted'></p></div></div>" + foot(again("six"));
   },
   hand: function () {
     return "<h2>Hand checks</h2><p>The browser can't test these. Leave anything you haven't looked at as it is.</p><ul class='lines'>" + handList().map(function (n) {
@@ -707,6 +783,10 @@ function live(pad, st) {
       $("t" + i).style.width = t.now * 100 + "%"; $("tv" + i).textContent = Math.round(t.now * 100) + "%";
       $("tt" + i).textContent = "Highest " + Math.round(t.max * 100) + "%" + (t.rest === null ? "" : ", rests at " + pct(t.rest));
     });
+  } else if (S.step === "six" && $("mb0")) {
+    HARD.forEach(function (i) { var v = S.six.hard[i] || 0; $("pb" + i).style.width = v * 100 + "%"; $("pv" + i).textContent = Math.round(v * 100) + "%"; });
+    [0,1].forEach(function (i) { $("mb" + i).style.width = tilted(i) * 100 + "%"; });
+    $("sixbat").textContent = S.six.battery ? "Battery: " + S.six.battery.toLowerCase() : "";
   } else if (S.step === "drift") {
     active(st).forEach(function (k) {
       if (!$("d" + k)) return;
@@ -1124,6 +1204,7 @@ function reset(what) {
   if (what === "mclick") { var m = newMouse(); S.mouse.n = m.n; S.mouse.bounce = m.bounce; S.mouse.held = 0; }
   if (what === "mwheel") S.mouse.wheel = newMouse().wheel;
   if (what === "triggers") S.trig = {};
+  if (what === "six") { S.six = newSix(); S.six.on = true; }
   if (what === "range") { S.range = {L:new Array(SECTORS).fill(0), R:new Array(SECTORS).fill(0)}; S.rangeEnd = false; }
   draw();
 }
@@ -1157,7 +1238,8 @@ document.addEventListener("click", function (e) {
     return;
   }
   if (d.act === "look") { copied = ""; fetch("/testing/again", {method:"POST", headers:HERE ? {"X-Token":HERE.token} : {}}).catch(function () {}); b.textContent = "Looking again…"; setTimeout(function () { drawn = ""; if (S.step === "plug") drawPlug(); }, 5000); return; }
-  if (d.kind) { keep(); if (S.kind !== d.kind) { fresh(S.cat); S.kind = d.kind; } draw(); }
+  if (d.kind) { keep(); if (S.kind !== d.kind) { fresh(S.cat); S.kind = d.kind; }
+    if (d.kind === "ps3" && PS3.pad) S.six.on = true; draw(); }
   else if (d.step) go(d.step);
   else if (d.reset) reset(d.reset);
   else if (d.rumble) rumble(d.rumble);
@@ -1169,6 +1251,7 @@ document.addEventListener("click", function (e) {
     else { var n = d.pick.slice(5); S.hand[n] = S.hand[n] === d.value ? undefined : d.value; }
     draw();
   }
+  else if (d.act === "ps3setup" || d.act === "ps3undo") ps3Setup(d.act === "ps3undo");
   else if (d.act === "next") go(nextStep());
   else if (d.act === "giveup") { S.gaveUp = true; go(nextStep()); }
   else if (d.act === "drift") { S.drift = newDrift(); S.drift.t0 = performance.now(); setPhase("rest"); }
@@ -1194,6 +1277,7 @@ var ASKED = new URLSearchParams(location.search).get("cat");
 if (ASKED && TESTS[ASKED]) fresh(ASKED);
 if (EMBED) { document.querySelector("header").hidden = true; document.body.classList.add("embed"); }
 showConn(); draw(); requestAnimationFrame(frame);
+ps3Watch(); document.addEventListener("click", function () { setTimeout(ps3Watch, 0); });
 </script>
 </body>
 </html>

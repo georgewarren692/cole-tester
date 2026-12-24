@@ -17,6 +17,8 @@ are its own updates and Google's Android tool (once, when someone presses the bu
 | Desktop shell | `electron/` | The window, the installer, starting with Windows. Starts the engine and stops it on close |
 | Engine | `engine/` | Go. Finds what's plugged in and reads it: iPhones (Apple's driver), Android (Google's adb), cameras (ExifTool), this computer (PowerShell). Serves the screens to the window on `127.0.0.1` only |
 | Screens | `ui/` | React. Built into `engine/ui/` and served by the engine |
+| PS3 controllers | `engine/ps3*.go` | Puts Windows' own WinUSB driver on the controller (one permission question per USB socket) and reads it directly |
+| Apple Watches | `engine/watch.go` | Read through the iPhone they're paired with, using its companion proxy service |
 | Older tests | `engine/suite.html` | Controllers, wheels, keyboards, mice, sound. Shown inside the app until each is rebuilt in React |
 
 The shell gives the engine a random token; anything that changes something (`POST /api/...`) must carry it, and the

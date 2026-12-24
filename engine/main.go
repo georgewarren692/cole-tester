@@ -261,7 +261,11 @@ func handler() http.Handler {
 
 func main() {
 	port := flag.Int("port", 0, "port to listen on (0: any free one)")
+	setup := flag.String("ps3", "", "install or undo the PS3 controller setup, then stop (needs an administrator)")
 	flag.Parse()
+	if *setup != "" {
+		os.Exit(ps3Setup(*setup))
+	}
 	if token == "" {
 		b := make([]byte, 16)
 		rand.Read(b)

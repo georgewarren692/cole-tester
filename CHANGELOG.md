@@ -6,6 +6,12 @@ GitHub tags it, makes a Release from its entry here, builds the Windows installe
 
 Version numbers: **fix or small tweak** 1.2.0 → 1.2.1 · **new feature** 1.2.x → 1.3.0 · **big overhaul** 1.x → 2.0.0.
 
+## v1.8.0 · 24 Dec 2026
+- New: Apple Watches are read through the iPhone they're paired with: model, size, chip, storage, watchOS, battery health and cycles, Find My lock, serial number and IMEI. Some watches may give less; the rest is typed in.
+- New: PS3 controllers work without extra software. Press Set it up once for each USB socket. Drift is measured from the raw sticks, with no dead zone hiding it.
+- Linking to COLE only needs the 6-digit code. The address is built in.
+- New: a pressure and motion test for PS3 controllers, and their battery state.
+
 ## v1.7.0 · 24 Dec 2026
 - New: tests go to COLE. Link this computer once in Settings with a 6-digit code from COLE. IMEIs and serial numbers never leave this computer.
 - New: a SKU box on every test. Type or scan it before saving, or add it later: History has a Waiting for SKU list.
