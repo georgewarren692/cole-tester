@@ -37,6 +37,14 @@ Part 'activated' {
     [bool](@(Get-CimInstance SoftwareLicensingProduct -Filter $q | Where-Object { $_.LicenseStatus -eq 1 }).Count)
 }
 Part 'graphics' { ,@(Get-CimInstance Win32_VideoController | ForEach-Object { $_.Name }) }
+Part 'screens' {
+    # Only screens that are part of the computer (internal, LVDS, embedded DisplayPort or UDI), never a plugged-in monitor.
+    ,@(Get-CimInstance -Namespace root\wmi WmiMonitorConnectionParams |
+        Where-Object { $_.Active -and [uint32]$_.VideoOutputTechnology -in 2147483648, 6, 11, 13 } | ForEach-Object {
+            $key = 'HKLM:\SYSTEM\CurrentControlSet\Enum\' + ($_.InstanceName -replace '_\d+$', '') + '\Device Parameters'
+            [Convert]::ToBase64String([byte[]](Get-ItemProperty -LiteralPath $key).EDID)
+        })
+}
 Part 'battery' {
     $file = Join-Path $env:TEMP ('cole-tester-' + [guid]::NewGuid().ToString('N') + '.xml')
     try {

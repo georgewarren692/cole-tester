@@ -6,8 +6,9 @@ Boards, Guitar Hero and Rock Band guitars and drums, dance mats, Kinect, PlaySta
 Disney Infinity, Lego Dimensions) and Buzz! buzzers. Finished tests are
 saved to a history on that computer, with who tested them, and print as a one-page report. A Windows desktop app, installed on the testing computers.
 
-**Everything stays on the computer it runs on.** Nothing is sent to COLE or anywhere else. The only things it
-fetches are Google's Android tool (once, when someone presses the button) and nothing else.
+**IMEIs and serial numbers stay on the computer it runs on.** A test saved with a SKU is sent to COLE without them
+(`engine/cole.go`), once the computer is linked with a 6-digit code from COLE's Settings. The only things it fetches
+are its own updates and Google's Android tool (once, when someone presses the button).
 
 ## How it fits together
 

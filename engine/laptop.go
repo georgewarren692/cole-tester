@@ -23,6 +23,7 @@ type laptopFacts struct {
 	Windows   *struct{ Name, Version, Build, Bits string }
 	Activated *bool
 	Graphics  []string
+	Screens   [][]byte // the EDID of each screen that is part of the computer
 	Battery   []struct{ Design, Full, Cycles float64 }
 	Drivers   []string
 	Crashes   *int
@@ -120,6 +121,13 @@ func laptopDevice(d Device, f laptopFacts) Device {
 	}
 	if len(f.Graphics) > 0 {
 		d.add("Graphics", tidyCPU(strings.Join(f.Graphics, ", ")), "")
+	}
+	for _, edid := range f.Screens {
+		if size, dots := panelScreen(edid); size != "" || dots != "" {
+			d.addScreen(size, dots)
+			specs = append(specs, joinIf(size, " screen"))
+			break
+		}
 	}
 	for _, b := range f.Battery {
 		if b.Design <= 0 || b.Full <= 0 {

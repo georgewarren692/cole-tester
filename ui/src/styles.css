@@ -428,6 +428,13 @@ h3.group { font-size: 13px; text-transform: uppercase; letter-spacing: .06em; co
 
 /* Answer buttons: show the picked one (Works / Check / Problem / Not fitted) */
 .btn.on { font-weight: 700; }
+.suite.short { height: 62vh; }
+.sku-row { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px; margin-bottom: 12px; }
+.sku-row .tag, .sku-row .note { align-self: center; }
+.sku-box { margin-bottom: 12px; }
+.sku-row .sku-box { margin-bottom: 0; }
+.sku-box .search { max-width: 320px; font-weight: 600; letter-spacing: .04em; }
+.search.code { min-width: 0; width: 150px; font-weight: 700; letter-spacing: .2em; }
 .btn.pass.on { background: var(--green-soft); border-color: #86EFAC; color: var(--green); }
 .btn.check.on { background: var(--amber-soft); border-color: #FCD34D; color: var(--amber); }
 .btn.fail.on { background: var(--red-soft); border-color: #FCA5A5; color: var(--red); }

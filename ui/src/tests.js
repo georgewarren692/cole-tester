@@ -4,6 +4,7 @@ export const GROUPS = ['Phones, computers and cameras', 'Controllers and gaming'
 
 export const TESTS = [
   { id: 'phones', group: 0, name: 'Phones and tablets', tip: 'Battery, locks, screen, cameras, sound', icon: 'phone', tone: 'blue', kind: 'phone' },
+  { id: 'watches', group: 0, name: 'Apple Watches', tip: 'Battery, lock, screen, Crown, sensors', icon: 'watch', tone: 'green' },
   { id: 'laptops', group: 0, name: 'Laptops and PCs', tip: 'Specs, battery, drive, faults', icon: 'laptop', tone: 'gold' },
   { id: 'cameras', group: 0, name: 'Cameras', tip: 'Shutter count, lens, dead pixels, dust', icon: 'camera', tone: 'pink', kind: 'camera' },
   { id: 'keys', group: 0, name: 'Keyboards', tip: 'Every key, sticking, double typing', icon: 'keyboard', tone: 'blue', suite: true },

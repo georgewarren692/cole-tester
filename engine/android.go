@@ -196,6 +196,7 @@ func androidDevice(d Device, serial string, ask func(string) string) Device {
 	storage, ram := androidStorage(ask("df -k /data")), androidRAM(ask("cat /proc/meminfo"))
 	d.add("Storage", storage, "")
 	d.add("RAM", ram, "")
+	d.addScreen(androidScreen(ask("wm size"), ask("dumpsys display")))
 	version := "Android " + prop["ro.build.version.release"]
 	d.add("Software", version, "")
 	d.add("Security update", prop["ro.build.version.security_patch"], "")

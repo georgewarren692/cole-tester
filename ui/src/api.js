@@ -1,4 +1,4 @@
-// Talking to the engine, which runs on this computer only. Nothing here goes to COLE or anywhere else.
+// Talking to the engine, which runs on this computer only. The engine sends saved tests to COLE (engine/cole.go).
 
 // The engine puts {token, version, os} in the page. Without it (screens opened on their own) the questions still
 // work in `npm run dev` against an engine started with COLE_TESTER_TOKEN=dev.

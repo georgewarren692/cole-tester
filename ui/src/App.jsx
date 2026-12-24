@@ -9,6 +9,7 @@ import SuiteTest from './SuiteTest.jsx'
 import Drives from './Drives.jsx'
 import Midi from './Midi.jsx'
 import Webcam from './Webcam.jsx'
+import Watch from './Watch.jsx'
 import History from './History.jsx'
 import Instruments from './Instruments.jsx'
 import Wii from './Wii.jsx'
@@ -47,6 +48,7 @@ export default function App() {
   else if (page.name === 'history') body = <History />
   else if (test?.id === 'drives') body = <Drives />
   else if (test?.id === 'midi') body = <Midi />
+  else if (test?.id === 'watches') body = <Watch />
   else if (test?.id === 'webcam') body = <Webcam />
   else if (test?.id === 'instruments') body = <Instruments start="guitar" />
   else if (test?.id === 'mats') body = <Instruments start="mat" />

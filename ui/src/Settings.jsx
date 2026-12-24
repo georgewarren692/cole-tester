@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react'
 import { desktop, TESTER } from './api.js'
 import { useStaff } from './Staff.jsx'
 import { UpdateCard } from './Update.jsx'
+import ColeCard from './ColeCard.jsx'
 
 export default function Settings({ state }) {
   const [startup, setStartup] = useState(null)
@@ -24,6 +25,7 @@ export default function Settings({ state }) {
           </label>
         ) : <p className="muted">Open COLE Tester as an app to change this.</p>}
       </section>
+      <ColeCard />
       <section className="card">
         <h2>Staff</h2>
         <p className="muted">Names to pick from at the bottom of the menu. Each saved test and report shows who tested it.</p>
@@ -45,7 +47,7 @@ export default function Settings({ state }) {
       <UpdateCard />
       <section className="card">
         <h2>About</h2>
-        <p>COLE Tester {TESTER.version}. Everything it reads stays on this computer. Nothing is sent to COLE.</p>
+        <p>COLE Tester {TESTER.version}. Tests saved with a SKU are sent to COLE. IMEIs and serial numbers never leave this computer.</p>
       </section>
     </div>
   )

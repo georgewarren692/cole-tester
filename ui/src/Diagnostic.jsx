@@ -11,10 +11,10 @@ import { verdict } from './api.js'
 
 // The checks each kind goes through, by the label the engine gives each reading.
 const PLAN = {
-  apple: ['Model', 'Storage', 'Software', 'Battery health', 'Charge cycles', 'Find My', 'Activation', 'Managed'],
-  android: ['Model', 'Storage', 'RAM', 'Software', 'Security update', 'Battery health', 'Charge cycles', 'Accounts', 'Managed', 'System software'],
+  apple: ['Model', 'Storage', 'Screen size', 'Resolution', 'Software', 'Battery health', 'Charge cycles', 'Find My', 'Activation', 'Managed'],
+  android: ['Model', 'Storage', 'RAM', 'Screen size', 'Resolution', 'Software', 'Security update', 'Battery health', 'Charge cycles', 'Accounts', 'Managed', 'System software'],
   camera: ['Camera', 'Shutter count', 'Photo taken'],
-  laptop: ['Processor', 'RAM', 'Storage', 'Drive health', 'Software', 'Windows activated', 'Battery', 'Missing drivers', 'Blue screens, last 30 days'],
+  laptop: ['Processor', 'RAM', 'Storage', 'Drive health', 'Screen size', 'Resolution', 'Software', 'Windows activated', 'Battery', 'Missing drivers', 'Blue screens, last 30 days'],
 }
 const STEP_MS = 260
 

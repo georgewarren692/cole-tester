@@ -274,6 +274,7 @@ func main() {
 	}
 	address = l.Addr().String()
 	go watch()
+	go coleLoop()
 	go (&http.Server{Handler: handler(), ReadHeaderTimeout: 10 * time.Second}).Serve(l)
 	fmt.Printf("READY %d\n", l.Addr().(*net.TCPAddr).Port)
 	// The app keeps this open. When it closes, by quitting or crashing, the engine stops too.

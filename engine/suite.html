@@ -125,8 +125,7 @@ ol{margin:0 0 16px;padding-left:22px;max-width:68ch}li{margin-bottom:6px}
 var HERE = null;
 /* ── LIMITS ── starting guesses. Set them properly using controllers known to be good and bad. */
 var LIMITS = {
-  driftPass: 0.05,    // resting stick further from centre than this: Check
-  driftFail: 0.10,    // further than this: Fail
+  drift: 0.05,        // stick drift above this: automatic fail (George, 24 Dec 2026)
   rangePass: 0.90,    // weakest direction reaches less than this: Check
   rangeFail: 0.80,    // less than this: Fail
   triggerFull: 0.95,  // a full squeeze should reach this
@@ -209,7 +208,7 @@ function usesPad() { return S.cat === "pads" || S.cat === "wheels"; }   // read 
 function numbered() { return S.cat === "wheels" || (lastPad ? !standard(lastPad) : !!S.odd); }
 
 /* ── STATE ── */
-var S;
+var S, EMBED = new URLSearchParams(location.search).has("embed");   // shown inside COLE Tester
 function fresh(cat) {
   S = {cat:cat || null, kind:cat === "mice" ? "mouse" : null, step:!cat ? "home" : TESTS[cat].plug ? "plug" : "setup", ans:{}, ax:{}, steady:{state:"idle"}, dirs:{}, keys:{}, lastKey:"", mouse:newMouse(), btn:{}, allLit:null, trig:{}, rumble:null, hand:{}, note:"", drops:0, pair:0,
        drift:newDrift(), play:newPlay(), range:{L:new Array(SECTORS).fill(0), R:new Array(SECTORS).fill(0)}, last:{}};
@@ -222,8 +221,8 @@ function newDrift() {
   return {phase:"idle", t0:0, left:0, rest:null, moved:false, cut:false, L:stick(), R:stick(), hist:{L:[],R:[]}};
 }
 function newPlay() {
-  function stick() { return {over:0, longest:{check:0, fail:0}, x:0, y:0}; }
-  return {state:"free", t0:0, left:0, last:0, zone:0.1, key:[1,4], wait:0, moved:0, turn:[0,0], pushed:false, L:stick(), R:stick()};
+  function stick() { return {near:[], drift:0, x:0, y:0}; }
+  return {state:"free", t0:0, left:0, last:0, key:[1,4], wait:0, moved:0, turn:[0,0], pushed:false, L:stick(), R:stick()};
 }
 var padIndex = null, lastPad = null, lastFrame = 0;
 fresh();
@@ -277,7 +276,7 @@ function frame(now) {
 function stopTimed() {
   if (S.drift.phase === "rest") { S.drift = newDrift(); draw(); }
   if (S.steady.state === "rest") { S.steady = {state:"idle"}; draw(); }
-  if (S.play.state === "watch") { var z = S.play.zone; S.play = newPlay(); S.play.zone = z; draw(); }
+  if (S.play.state === "watch") { S.play = newPlay(); draw(); }
 }
 
 function track(pad, now) {
@@ -351,7 +350,7 @@ function setPhase(p) { S.drift.phase = p; draw(); }
 
 /* In use: the left stick moves a keyboard highlight and the right stick turns a view, as in a game.
    Then 20 seconds untouched. Anything that moves by itself is drift the customer would see. */
-var KEYS = ["1234567890","qwertyuiop","asdfghjkl'","zxcvbnm,.?"], WATCH = 20000;
+var KEYS = ["1234567890","qwertyuiop","asdfghjkl'","zxcvbnm,.?"], WATCH = 20000, HOLD = 300;
 function pushed(p, zone) {   // what a game sees once it ignores small movements
   var r = Math.min(dist(p), 1); if (r <= zone) return {x:0, y:0, r:0};
   var f = (r - zone) / (1 - zone) / r; return {x:p.x * f, y:p.y * f, r:(r - zone) / (1 - zone)};
@@ -359,7 +358,7 @@ function pushed(p, zone) {   // what a game sees once it ignores small movements
 function trackPlay(st, now) {
   var g = S.play, dt = g.last ? Math.min(now - g.last, 100) : 0; g.last = now;
   if (st.L) {
-    var a = pushed(st.L, g.zone); g.wait -= dt;
+    var a = pushed(st.L, LIMITS.drift); g.wait -= dt;
     if (!a.r) g.wait = 0;
     else if (g.wait <= 0) {
       var w = {right:[0,1], left:[0,-1], up:[-1,0], down:[1,0]}[dirOf(a)];
@@ -367,16 +366,18 @@ function trackPlay(st, now) {
       g.wait = 700 - 580 * Math.min(1, a.r * 2); g.moved++;
     }
   }
-  if (st.R) { var b = pushed(st.R, g.zone); g.turn[0] += b.x * dt * 0.18; g.turn[1] += b.y * dt * 0.18; }
+  if (st.R) { var b = pushed(st.R, LIMITS.drift); g.turn[0] += b.x * dt * 0.18; g.turn[1] += b.y * dt * 0.18; }
   if (g.state !== "watch") return;
   active(st).forEach(function (k) {
     var q = g[k], v = dist(st[k]);
     if (v > 0.7) g.pushed = true;
-    [["check",LIMITS.driftPass],["fail",LIMITS.driftFail]].forEach(function (l) {
-      q["run" + l[0]] = v > l[1] ? (q["run" + l[0]] || 0) + dt : 0;
-      q.longest[l[0]] = Math.max(q.longest[l[0]], q["run" + l[0]]);
-    });
-    if (v > q.over) { q.over = v; q.x = st[k].x; q.y = st[k].y; }
+    // The drift is the furthest the stick sat from centre and stayed for a third of a second, so one stray
+    // reading can't fail a good controller.
+    q.near.push({t:now, v:v, x:st[k].x, y:st[k].y});
+    while (q.near.length > 1 && now - q.near[1].t >= HOLD) q.near.shift();
+    if (now - q.near[0].t < HOLD) return;
+    var low = q.near.reduce(function (a, b) { return b.v < a.v ? b : a; });
+    if (low.v > q.drift) { q.drift = low.v; q.x = low.x; q.y = low.y; }
   });
   var left = Math.ceil((WATCH - (now - g.t0)) / 1000);
   if (g.pushed || now - g.t0 > WATCH) { g.state = "done"; draw(); }
@@ -387,9 +388,9 @@ function judgePlay() {
   if (g.state !== "done") return {mark:"todo", text:"Not finished"};
   if (g.pushed) return {mark:"todo", text:"A stick was pushed during the hands-off check. Run it again"};
   (hasRight() ? ["L","R"] : ["L"]).forEach(function (k) {
-    var q = g[k], m = q.longest.fail > 300 ? "fail" : q.longest.check > 300 ? "check" : "pass";
-    list.push(m);
-    out.push((k === "L" ? "Left" : "Right") + (m === "pass" ? " stayed still" : " moved " + dirOf(q) + " by itself, up to " + pct(q.over)));
+    var q = g[k], bad = drifts(q.drift);
+    list.push(bad ? "fail" : "pass");
+    out.push((k === "L" ? "Left" : "Right") + " drift " + pct(q.drift) + (bad ? ", moves " + dirOf(q) + " by itself" : ""));
   });
   return {mark:worst(list), text:out.join(". ")};
 }
@@ -451,6 +452,8 @@ function judgeTriggers() {
   });
   return {mark:worst(marks), text:out.join(". ")};
 }
+// Above the limit, judged on the figure as it's shown, so 5.0% never fails.
+function drifts(v) { return Math.round(v * 1000) > LIMITS.drift * 1000; }
 function driftOf(k) {   // the worst place this stick came to rest
   var d = S.drift; if (!d.rest || !d.rest[k]) return null;
   return Object.keys(d[k].land).map(function (n) { return d[k].land[n]; }).concat(d.rest[k]).sort(function (a, b) { return b.r - a.r; })[0];
@@ -458,8 +461,8 @@ function driftOf(k) {   // the worst place this stick came to rest
 function judgeStick(k) {
   var w = driftOf(k); if (!w) return null;
   var shaky = S.drift.rest[k].shake > LIMITS.shake;
-  return {mark:w.r > LIMITS.driftFail ? "fail" : w.r > LIMITS.driftPass || shaky ? "check" : "pass",
-    text:pct(w.r) + " off centre" + (w.r > LIMITS.driftPass ? ", pulls " + dirOf(w) : "") + (shaky ? ", unsteady" : "")};
+  return {mark:drifts(w.r) ? "fail" : shaky ? "check" : "pass",
+    text:"drift " + pct(w.r) + (drifts(w.r) ? ", pulls " + dirOf(w) : "") + (shaky ? ", unsteady" : "")};
 }
 function judgeDrift() {
   var d = S.drift;
@@ -496,6 +499,16 @@ function marks() {
   steps().slice(1, -1).forEach(function (s) { out[s[0]] = judge[s[0]](); });
   return out;
 }
+/* The finished test as report lines, for COLE Tester's Save, print and SKU box under this page. */
+function tellApp() {
+  if (!EMBED || parent === window) return;
+  var m = S.step === "result" ? marks() : null;
+  parent.postMessage({suite:m && {name:kind().name, notes:S.note, rows:[{label:"Model", value:kind().name, mark:""}].concat(
+    steps().slice(1, -1).map(function (s) {
+      var j = m[s[0]], open = j.mark === "todo" || j.mark === "part" || j.mark === "none";
+      return {label:s[1], value:(open ? "Not tested. " : "") + j.text, mark:j.mark === "none" ? "" : open ? "check" : j.mark};
+    }), S.drops ? [{label:"Connection", value:"Lost contact " + S.drops + (S.drops === 1 ? " time" : " times") + " during the test", mark:"check"}] : [])}}, location.origin);
+}
 function verdict() {
   var m = marks(), list = Object.keys(m).map(function (k) { return m[k].mark; });
   if (S.drops) list.push("check");
@@ -529,6 +542,7 @@ function draw() {
   drawNav(); $("main").innerHTML = VIEWS[S.step](); if (usesPad() && lastPad && S.kind) live(lastPad, sticks(lastPad));
   if (S.cat === "keys") liveKeys();
   if (S.cat === "mice") liveMouse();
+  tellApp();
 }
 
 var VIEWS = {
@@ -569,8 +583,8 @@ var VIEWS = {
       idle:"Put the controller down flat and take your hands off the sticks.",
       rest:"Hands off. Measuring for " + d.left + (d.left === 1 ? " second" : " seconds"),
       snap:"Push each stick up, right, down and left. Let it snap back and wait for the arrow to turn green."}[d.phase];
-    if (j) say = d.moved ? j.text + "." : {pass:"No drift found.", check:"Some drift. See below.", fail:"This controller drifts.", todo:""}[j.mark];
-    return "<h2>Stick drift</h2><p>Zoomed in on the centre of each stick. Inside the green ring is a pass, and outside the red ring is a fail.</p>" +
+    if (j) say = d.moved ? j.text + "." : {pass:"No drift found.", check:"Not over 5%, but have a look below.", fail:"Automatic fail: more than 5% drift.", todo:""}[j.mark];
+    return "<h2>Stick drift</h2><p>Zoomed in on the centre of each stick. Inside the green ring is a pass. More than 5% drift is an automatic fail.</p>" +
       "<p class='say' aria-live='polite'>" + (j ? "<span class='tag " + j.mark + "'>" + WORDS[j.mark] + "</span> " : "") + esc(say) + "</p>" + driftPair() +
       foot((d.phase === "idle" ? "<button type='button' class='btn main' data-act='drift'>Start the drift test</button>" : d.phase === "done" ? "<button type='button' class='btn' data-act='drift'>Run it again</button>" : "") +
         (d.phase === "snap" ? "<button type='button' class='btn' data-act='driftcut'>Stop here</button>" : "") + pairBtn());
@@ -579,13 +593,11 @@ var VIEWS = {
     var g = S.play, j = g.state === "done" ? judgePlay() : null, two = hasRight();
     var say = j ? j.text + "." : g.state === "watch" ? "Hands off! Nothing should move. " + g.left + (g.left === 1 ? " second" : " seconds") + " left" :
       "Try the sticks first, then put the controller down and start the hands-off check.";
-    return "<h2>In use</h2><p>This is what a customer would see. If anything moves while nobody is touching the controller, it's drifting.</p>" +
+    return "<h2>In use</h2><p>This is what a customer would see. If anything moves while nobody is touching the controller, it's drifting. More than 5% is an automatic fail.</p>" +
       "<p class='say' aria-live='polite'>" + (j ? "<span class='tag " + j.mark + "'>" + WORDS[j.mark] + "</span> " : "") + esc(say) + "</p><div class='two'>" +
       "<div class='stick'><h3>Left stick: typing</h3><div class='keys' aria-hidden='true'>" + KEYS.map(function (row, y) { return row.split("").map(function (c, x) { return "<span id='k" + y + "_" + x + "'>" + esc(c) + "</span>"; }).join(""); }).join("") + "</div><output id='oL'></output></div>" +
       (two ? "<div class='stick'><h3>Right stick: looking around</h3><svg class='view' viewBox='-150 -84 300 168' aria-hidden='true'><rect x='-150' y='-84' width='300' height='168' fill='#CFE0E8'/><g id='scene'></g>" +
         "<path d='M-14 0H-4M4 0H14M0-14V-4M0 4V14' stroke='#A02820' stroke-width='2.5'/></svg><output id='oR'></output></div>" : "") + "</div>" +
-      "<h3 style='margin-top:20px'>How much small movement should the game ignore?</h3>" + pick("zone", [["0.05","A little (5%)"],["0.1","Some (10%)"],["0.2","A lot (20%)"]], String(g.zone)) +
-      "<p class='muted' style='margin-top:8px'>Games differ, which is why a controller can seem fine in one and drift in another. This only changes the pictures, not the result.</p>" +
       foot("<button type='button' class='btn" + (g.state === "free" ? " main" : "") + "' data-act='watch'>" + (g.state === "free" ? "Start hands-off check" : "Start again") + "</button>" + pairBtn());
   },
   range: function () {
@@ -609,7 +621,7 @@ var VIEWS = {
       steps().slice(1, -1).map(function (s) { var j = m[s[0]]; return "<li><b>" + s[1] + "</b><span class='tag " + (j.mark === "none" || j.mark === "part" ? "todo" : j.mark) + "'>" + WORDS[j.mark] + "</span><small>" + esc(j.text) + "</small></li>"; }).join("") +
       (S.drops ? "<li><b>Connection</b><span class='tag check'>Check</span><small>Lost contact " + S.drops + (S.drops === 1 ? " time" : " times") + " during the test. Try another cable before blaming the socket</small></li>" : "") + "</ul>" +
       (S.note ? "<p><b>Notes:</b> " + esc(S.note) + "</p>" : "") +
-      "<p class='muted'>COLE doesn't save this. Copy it if you want to keep it.</p>" +
+      (EMBED ? "" : "<p class='muted'>This isn't saved. Copy it if you want to keep it.</p>") +
       foot("<button type='button' class='btn main' data-act='copy'>Copy result</button><button type='button' class='btn' data-act='new'>Test another " + test().one + "</button><span id='copied' role='status'></span>", true);
   }
 };
@@ -629,18 +641,18 @@ function stickPair() {
 var ZOOM = 0.2;
 function onDial(p) { var f = 100 / Math.max(ZOOM, dist(p)); return {x:p.x * f, y:p.y * f}; }
 function driftPair() {
-  var d = S.drift, g = LIMITS.driftPass / ZOOM * 100, b = LIMITS.driftFail / ZOOM * 100;
+  var d = S.drift, g = LIMITS.drift / ZOOM * 100;
   return "<div class='two'>" + (hasRight() ? ["L","R"] : ["L"]).map(function (k) {
     var j = d.phase === "done" && !d.moved ? judgeStick(k) : null, land = d[k].land;
     var arrows = [["up",0,-116],["right",116,0],["down",0,116],["left",-116,0]].map(function (a) {
       return "<text x='" + a[1] + "' y='" + a[2] + "' class='arrow" + (land[a[0]] ? " got" : "") + "'>" + ARROW[a[0]] + "</text>"; }).join("");
     var marksOn = Object.keys(land).map(function (n) { var q = onDial(land[n]); return "<circle cx='" + q.x + "' cy='" + q.y + "' r='7' class='landed'/>"; }).join("");
     return "<div class='stick drift'><h3>" + (k === "L" ? "Left stick" : "Right stick") + "</h3>" +
-      "<svg viewBox='-130 -130 260 260' aria-hidden='true'><circle r='100' fill='" + "#F2DAD5'/><circle r='" + b + "' fill='#F9EBCB' stroke='#A02820' stroke-width='1.5'/><circle r='" + g + "' fill='#DDEBDC' stroke='#1A7A35' stroke-width='1.5'/>" +
+      "<svg viewBox='-130 -130 260 260' aria-hidden='true'><circle r='100' fill='" + "#F2DAD5'/><circle r='" + g + "' fill='#DDEBDC' stroke='#1A7A35' stroke-width='1.5'/>" +
       "<circle r='100' fill='none' stroke='rgba(40,30,10,.45)' stroke-width='2'/><path d='M-100 0H100M0-100V100' stroke='rgba(40,30,10,.2)'/>" + arrows +
       "<polyline id='tr" + k + "' class='trail'/>" + marksOn + "<circle id='d" + k + "' r='6' fill='#1C1A16' visibility='hidden'/></svg>" +
       "<div class='now'><output id='o" + k + "'>–</output><span id='w" + k + "'></span></div>" +
-      "<svg class='graph' viewBox='0 0 300 80' preserveAspectRatio='none' aria-hidden='true'><rect width='300' height='80' fill='#F2DAD5'/><rect y='" + (80 - b * .8) + "' width='300' height='" + b * .8 + "' fill='#F9EBCB'/><rect y='" + (80 - g * .8) + "' width='300' height='" + g * .8 + "' fill='#DDEBDC'/><polyline id='g" + k + "' class='trail'/></svg><small class='muted'>Last 6 seconds</small>" +
+      "<svg class='graph' viewBox='0 0 300 80' preserveAspectRatio='none' aria-hidden='true'><rect width='300' height='80' fill='#F2DAD5'/><rect y='" + (80 - g * .8) + "' width='300' height='" + g * .8 + "' fill='#DDEBDC'/><polyline id='g" + k + "' class='trail'/></svg><small class='muted'>Last 6 seconds</small>" +
       (j ? "<p class='sum'><span class='tag " + j.mark + "'>" + WORDS[j.mark] + "</span> " + esc(j.text) + "</p><p class='muted'>Untouched: " + pct(d.rest[k].r) +
         DIRS.slice().reverse().filter(function (n) { return land[n]; }).map(function (n) { return " · after " + n + ": " + pct(land[n].r); }).join("") + "</p>" : "") + "</div>";
   }).join("") + "</div>";
@@ -1153,7 +1165,6 @@ document.addEventListener("click", function (e) {
     keep();
     if (d.pick === "alllit") S.allLit = d.value === "yes";
     else if (d.pick.indexOf("ask:") === 0) S.ans[d.pick.slice(4)] = d.value;
-    else if (d.pick === "zone") S.play.zone = +d.value;
     else if (d.pick === "rumble") S.rumble = d.value;
     else { var n = d.pick.slice(5); S.hand[n] = S.hand[n] === d.value ? undefined : d.value; }
     draw();
@@ -1161,7 +1172,7 @@ document.addEventListener("click", function (e) {
   else if (d.act === "next") go(nextStep());
   else if (d.act === "giveup") { S.gaveUp = true; go(nextStep()); }
   else if (d.act === "drift") { S.drift = newDrift(); S.drift.t0 = performance.now(); setPhase("rest"); }
-  else if (d.act === "watch") { var z = S.play.zone; S.play = newPlay(); S.play.zone = z; S.play.state = "watch"; S.play.t0 = performance.now(); draw(); }
+  else if (d.act === "watch") { S.play = newPlay(); S.play.state = "watch"; S.play.t0 = performance.now(); draw(); }
   else if (d.act === "driftcut") { S.drift.cut = true; setPhase("done"); }
   else if (d.act === "rangeend") { S.rangeEnd = true; go("rumble"); }
   else if (d.act === "pair") { S.pair++; if (S.step === "drift") S.drift = newDrift(); if (S.step === "play") S.play = newPlay(); S.range.R.fill(0); draw(); }
@@ -1181,7 +1192,7 @@ if (blocked) {
 /* Inside the COLE Tester app: ?cat= opens one test straight away, and the app's own bar replaces the header. */
 var ASKED = new URLSearchParams(location.search).get("cat");
 if (ASKED && TESTS[ASKED]) fresh(ASKED);
-if (new URLSearchParams(location.search).has("embed")) { document.querySelector("header").hidden = true; document.body.classList.add("embed"); }
+if (EMBED) { document.querySelector("header").hidden = true; document.body.classList.add("embed"); }
 showConn(); draw(); requestAnimationFrame(frame);
 </script>
 </body>

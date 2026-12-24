@@ -6,6 +6,15 @@ GitHub tags it, makes a Release from its entry here, builds the Windows installe
 
 Version numbers: **fix or small tweak** 1.2.0 → 1.2.1 · **new feature** 1.2.x → 1.3.0 · **big overhaul** 1.x → 2.0.0.
 
+## v1.7.0 · 24 Dec 2026
+- New: tests go to COLE. Link this computer once in Settings with a 6-digit code from COLE. IMEIs and serial numbers never leave this computer.
+- New: a SKU box on every test. Type or scan it before saving, or add it later: History has a Waiting for SKU list.
+- New: Apple Watches. Pick the model, copy the battery health, serial number and IMEI, then check the lock, screen, Crown, buttons, sound, sensors and charging. A computer can't read a watch, so nothing fills in by itself.
+- New: screen size and resolution for iPhones, iPads, Android phones and laptops, when the device gives them.
+- If COLE can't be reached, tests wait and are sent when it can.
+- Controllers: the drift is worked out for each stick, and more than 5% is an automatic fail. The 5%, 10% and 20% choice is gone from In use.
+- Controllers, wheels, keyboards, mice and headphones can now be saved, printed and saved as a PDF like everything else.
+
 ## v1.6.3 · 24 Dec 2026
 - The phone loudspeaker test plays a short tune instead of a rising high note, which some people couldn't hear. It should also play on an iPhone that's switched to silent.
 

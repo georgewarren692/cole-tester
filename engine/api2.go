@@ -164,6 +164,8 @@ func addAPI(m *http.ServeMux, post func(string, func(*http.Request) (any, error)
 		return struct{}{}, deleteTest(in.ID)
 	})
 
+	addColeAPI(post, get)
+
 	get("/api/settings", func(*http.Request) any { return loadSettings() })
 	post("/api/settings", func(r *http.Request) (any, error) {
 		var s Settings

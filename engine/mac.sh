@@ -80,6 +80,9 @@ case "$SMART" in
   *Fail*) row "Drive health" "The drive says it is failing" fail ;;
   *) row "Drive health" "This drive doesn't say" check ;;
 esac
+# The built-in screen: its size is in the Mac's name, its resolution in the display report.
+row "Screen size" "$(printf '%s' "$NAME" | sed -n 's/.*[(, ]\([0-9][0-9.]*\)-inch.*/\1 inches/p')"
+row "Resolution" "$(system_profiler SPDisplaysDataType 2>/dev/null | awk '/Resolution:/ {r = $2 " x " $4} /Built-[Ii]n|Connection Type: Internal/ {if (r) {print r; exit} b = 1} b && r {print r; exit}')"
 row "Software" "$SYSTEM"
 if [ -n "$CONDITION$CYCLES" ]; then
   MARK=check; case "$CONDITION" in Normal|Good) MARK=pass ;; esac

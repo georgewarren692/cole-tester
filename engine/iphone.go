@@ -572,6 +572,7 @@ func iphoneDevice(d Device, all, disk, findMy, managed, bat dict) Device {
 	} else {
 		d.add("Storage", "Not given. Look in Settings > General > About", "")
 	}
+	d.addScreen(appleScreen(d.Name))
 	d.add("Software", system+" "+str(all, "ProductVersion"), "")
 
 	// Battery health: the only exact figure is the one in Settings (Apple's own readings over the cable can be a few

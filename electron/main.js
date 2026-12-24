@@ -1,5 +1,5 @@
 // COLE Tester's desktop shell. It starts the engine (a Go program that reads what's plugged in), shows the screens
-// the engine serves, and stops the engine when the window closes. Everything stays on this computer.
+// the engine serves, and stops the engine when the window closes. Tests with a SKU go to COLE, without IMEIs or serials (engine/cole.go).
 const { app, BrowserWindow, ipcMain, dialog, session, shell } = require('electron')
 
 // No background calls to Google: Chromium's component updates and other phoning home are switched off.
