@@ -177,7 +177,7 @@ textarea:focus, select:focus, .search:focus { outline: 2px solid var(--accent, #
 @media print {
   @page { margin: 16mm; }
   #root { display: none !important; }
-  body { background: #fff !important; }
+  html, body { background: #fff !important; }
   .report { display: block; color: #000; font: 11pt/1.45 "Segoe UI", sans-serif; }
   .report header { display: flex; justify-content: space-between; border-bottom: 2px solid #000; padding-bottom: 8px; }
   .report header span { display: block; color: #444; }
@@ -187,7 +187,9 @@ textarea:focus, select:focus, .search:focus { outline: 2px solid var(--accent, #
   .report table { width: 100%; border-collapse: collapse; }
   .report th, .report td { text-align: left; padding: 5px 6px; border-bottom: 1px solid #ccc; vertical-align: top; }
   .report th { width: 34%; font-weight: 600; }
-  .report .r-mark { width: 70px; font-weight: 600; }
+  .report .r-mark { width: 82px; font-weight: 600; }
+  .report .r-mark svg { display: block; width: 16px; height: 16px; fill: none; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+  .report .r-un { color: #555; font-weight: 400; }
   .report .r-mark.fail { color: #B91C1C; } .report .r-mark.check { color: #92400E; }
   .report footer { margin-top: 18px; font-size: 9pt; color: #555; }
 }

@@ -2,7 +2,14 @@
 import { createPortal } from 'react-dom'
 import { faultsOf, verdict } from './api.js'
 
-const WORDS = { pass: 'Fine', check: 'Check', fail: 'Problem' }
+// The result column: a green tick, a red cross, "Check", or "Unchecked" for a part nobody tested. Plain facts
+// (the processor, the serial number) have nothing to judge, so theirs is blank. Drawn, so every printer shows them.
+function Mark({ row }) {
+  if (/^Not (tested|tried)/.test(row.label) || /^Not (tested|tried)/.test(row.value)) return <span className="r-un">Unchecked</span>
+  if (row.mark === 'pass') return <svg viewBox="0 0 20 20" role="img" aria-label="Passed"><path d="M3 10.5l4.5 4.5L17 5" stroke="#15803D" /></svg>
+  if (row.mark === 'fail') return <svg viewBox="0 0 20 20" role="img" aria-label="Failed"><path d="M4 4l12 12M16 4L4 16" stroke="#B91C1C" /></svg>
+  return row.mark === 'check' ? 'Check' : null
+}
 
 export default function Report({ test, printing }) {
   if (!printing) return null
@@ -20,7 +27,7 @@ export default function Report({ test, printing }) {
       <table>
         <tbody>
           {(test.rows || []).map((r, i) => (
-            <tr key={i} className={r.mark || undefined}><th>{r.label}</th><td>{r.value}</td><td className={'r-mark ' + (r.mark || '')}>{WORDS[r.mark] || ''}</td></tr>
+            <tr key={i} className={r.mark || undefined}><th>{r.label}</th><td>{r.value}</td><td className={'r-mark ' + (r.mark || '')}><Mark row={r} /></td></tr>
           ))}
         </tbody>
       </table>

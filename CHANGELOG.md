@@ -6,6 +6,10 @@ GitHub tags it, makes a Release from its entry here, builds the Windows installe
 
 Version numbers: **fix or small tweak** 1.2.0 → 1.2.1 · **new feature** 1.2.x → 1.3.0 · **big overhaul** 1.x → 2.0.0.
 
+## v1.6.1 · 24 Dec 2026
+- Reports no longer say "Fine" or "Problem". Each line has a green tick, a red cross, Check, or Unchecked if it wasn't tested. Printed and PDF, for every item, including reprints from History.
+- Fixed: reports printed with a grey border round the page.
+
 ## v1.6.0 · 24 Dec 2026
 - New: stress test for the processor, graphics card and memory, together or one at a time, from 30 seconds to 10 minutes. It checks for errors, crashes and slowing down.
 - New: click a dead key on the keyboard picture, or press Not working under scroll or a click, and it goes in the report.
