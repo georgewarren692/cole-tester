@@ -114,7 +114,9 @@ ipcMain.handle('update:install', () => { if (update.state === 'ready') { quittin
 let lastFolder = null
 ipcMain.handle('report:pdf', async (e, name) => {
   try {
+    win.setBackgroundColor('#FFFFFF') // the window's own grey fills a PDF's margins
     const data = await win.webContents.printToPDF({ printBackground: true, pageSize: 'A4', preferCSSPageSize: true })
+      .finally(() => win.setBackgroundColor('#F4F5F7'))
     const file = String(name).replace(/[^\p{L}\p{N} ._-]/gu, ' ').replace(/ +/g, ' ').trim().slice(0, 120) + '.pdf'
     const pick = await dialog.showSaveDialog(win, { title: 'Save the report', defaultPath: path.join(lastFolder || app.getPath('documents'), file), filters: [{ name: 'PDF', extensions: ['pdf'] }] })
     if (pick.canceled || !pick.filePath) return {}
