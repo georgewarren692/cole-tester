@@ -1,5 +1,6 @@
 // Wii Remotes (and Wii Remote Plus), with whatever is plugged in: Nunchuk, Classic Controller, guitar, drums,
 // DJ turntable. Also the Balance Board, which connects by Bluetooth like a Wii Remote.
+import { picked } from './Ask.jsx'
 import { useEffect, useRef, useState } from 'react'
 import InputTest, { Waiting } from './InputTest.jsx'
 import Icon from './Icon.jsx'
@@ -112,8 +113,8 @@ export default function Wii() {
       <span>{label}</span>
       <div className="actions">
         {doIt}
-        <button className={'btn' + (confirm[id] === 'pass' ? ' main' : '')} onClick={() => setConfirm((c) => ({ ...c, [id]: 'pass' }))}>Works</button>
-        <button className={'btn' + (confirm[id] === 'fail' ? ' main' : '')} onClick={() => setConfirm((c) => ({ ...c, [id]: 'fail' }))}>Doesn't</button>
+        <button className={picked(confirm[id] === 'pass', 'pass')} onClick={() => setConfirm((c) => ({ ...c, [id]: 'pass' }))}>Works</button>
+        <button className={picked(confirm[id] === 'fail', 'fail')} onClick={() => setConfirm((c) => ({ ...c, [id]: 'fail' }))}>Doesn't</button>
       </div>
     </div>
   )

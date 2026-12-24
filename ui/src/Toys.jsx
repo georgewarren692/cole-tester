@@ -1,4 +1,5 @@
 // Toy portals (Skylanders, Disney Infinity, Lego Dimensions), Buzz! buzzers, and PlayStation Move and Navigation.
+import { picked } from './Ask.jsx'
 import { useEffect, useRef, useState } from 'react'
 import InputTest, { Waiting } from './InputTest.jsx'
 import Icon from './Icon.jsx'
@@ -76,8 +77,8 @@ export function Portals() {
           <div className="actions">{colours.map(([n, r, g, b]) => <button key={n} className="btn" onClick={() => { setGlow(`rgb(${r},${g},${b})`); portal.light(r, g, b) }}><span className="swatch" style={{ background: `rgb(${r},${g},${b})` }} />{n}</button>)}</div>
           <div className="actions">
             <span>Does it light up?</span>
-            <button className={'btn' + (answer === 'pass' ? ' main' : '')} onClick={() => setAnswer('pass')}>Yes</button>
-            <button className={'btn' + (answer === 'fail' ? ' main' : '')} onClick={() => setAnswer('fail')}>No</button>
+            <button className={picked(answer === 'pass', 'pass')} onClick={() => setAnswer('pass')}>Yes</button>
+            <button className={picked(answer === 'fail', 'fail')} onClick={() => setAnswer('fail')}>No</button>
           </div>
         </div>
       </section>
@@ -131,8 +132,8 @@ export function Buzz() {
           <span>Buzzer lights</span>
           <div className="actions">
             <button className="btn" onClick={flash}>Light each one</button>
-            <button className={'btn' + (answer === 'pass' ? ' main' : '')} onClick={() => setAnswer('pass')}>All lit</button>
-            <button className={'btn' + (answer === 'fail' ? ' main' : '')} onClick={() => setAnswer('fail')}>Some didn't</button>
+            <button className={picked(answer === 'pass', 'pass')} onClick={() => setAnswer('pass')}>All lit</button>
+            <button className={picked(answer === 'fail', 'fail')} onClick={() => setAnswer('fail')}>Some didn't</button>
           </div>
         </div>
       </section>
@@ -189,13 +190,13 @@ export function Move() {
           <h2>Check by hand</h2>
           <div className="ask"><span>Light</span><div className="actions">
             {[['#EF4444', 255, 0, 0], ['#22C55E', 0, 255, 0], ['#3B82F6', 0, 0, 255]].map(([c, r, g, b]) => <button key={c} className="btn" onClick={() => colour(c, r, g, b)}><span className="swatch" style={{ background: c }} /></button>)}
-            <button className={'btn' + (confirm.ball === 'pass' ? ' main' : '')} onClick={() => setConfirm((c) => ({ ...c, ball: 'pass' }))}>Works</button>
-            <button className={'btn' + (confirm.ball === 'fail' ? ' main' : '')} onClick={() => setConfirm((c) => ({ ...c, ball: 'fail' }))}>Doesn't</button>
+            <button className={picked(confirm.ball === 'pass', 'pass')} onClick={() => setConfirm((c) => ({ ...c, ball: 'pass' }))}>Works</button>
+            <button className={picked(confirm.ball === 'fail', 'fail')} onClick={() => setConfirm((c) => ({ ...c, ball: 'fail' }))}>Doesn't</button>
           </div></div>
           <div className="ask"><span>Rumble</span><div className="actions">
             <button className="btn" onClick={() => { moveSet(dev, 124, 58, 237, 255); setTimeout(() => moveSet(dev, 124, 58, 237, 0), 700) }}>Buzz</button>
-            <button className={'btn' + (confirm.rumble === 'pass' ? ' main' : '')} onClick={() => setConfirm((c) => ({ ...c, rumble: 'pass' }))}>Works</button>
-            <button className={'btn' + (confirm.rumble === 'fail' ? ' main' : '')} onClick={() => setConfirm((c) => ({ ...c, rumble: 'fail' }))}>Doesn't</button>
+            <button className={picked(confirm.rumble === 'pass', 'pass')} onClick={() => setConfirm((c) => ({ ...c, rumble: 'pass' }))}>Works</button>
+            <button className={picked(confirm.rumble === 'fail', 'fail')} onClick={() => setConfirm((c) => ({ ...c, rumble: 'fail' }))}>Doesn't</button>
           </div></div>
         </section>
       )}

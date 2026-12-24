@@ -5,6 +5,8 @@ const { app, BrowserWindow, ipcMain, dialog, session, shell } = require('electro
 // No background calls to Google: Chromium's component updates and other phoning home are switched off.
 app.commandLine.appendSwitch('disable-component-update')
 app.commandLine.appendSwitch('disable-background-networking')
+// On a laptop with two graphics chips, use the faster one, so the stress test works the real card.
+app.commandLine.appendSwitch('force_high_performance_gpu')
 const { spawn } = require('node:child_process')
 const { autoUpdater } = require('electron-updater')
 const crypto = require('node:crypto')
@@ -74,7 +76,7 @@ function openOutside(url) {
 
 // Microphones and webcams (for headset and webcam tests) are allowed for the engine's pages only.
 function permissions() {
-  const allowed = new Set(['media', 'midi', 'hid', 'clipboard-sanitized-write', 'clipboard-read'])
+  const allowed = new Set(['fullscreen', 'media', 'midi', 'hid', 'clipboard-sanitized-write', 'clipboard-read'])
   session.defaultSession.setPermissionRequestHandler((wc, perm, done, details) => done(allowed.has(perm) && (details.requestingUrl || '').startsWith(origin + '/')))
   session.defaultSession.setPermissionCheckHandler((wc, perm, requestingOrigin) => allowed.has(perm) && requestingOrigin === origin)
   // USB and Bluetooth game devices (Wii Remotes, portals, buzzers, Move). The screen only ever asks for the makers
@@ -107,6 +109,22 @@ function updates() {
 ipcMain.handle('update:check', () => { if (app.isPackaged) autoUpdater.checkForUpdates().catch(() => {}); return { ...update, current: app.getVersion() } })
 ipcMain.handle('update:get', () => ({ ...update, current: app.getVersion() }))
 ipcMain.handle('update:install', () => { if (update.state === 'ready') { quitting = true; autoUpdater.quitAndInstall(true, true) } })
+
+// ── Reports ── a PDF of the report on the page, for a computer with no printer, saved wherever staff choose ──
+let lastFolder = null
+ipcMain.handle('report:pdf', async (e, name) => {
+  try {
+    const data = await win.webContents.printToPDF({ printBackground: true, pageSize: 'A4', preferCSSPageSize: true })
+    const file = String(name).replace(/[^\p{L}\p{N} ._-]/gu, ' ').replace(/ +/g, ' ').trim().slice(0, 120) + '.pdf'
+    const pick = await dialog.showSaveDialog(win, { title: 'Save the report', defaultPath: path.join(lastFolder || app.getPath('documents'), file), filters: [{ name: 'PDF', extensions: ['pdf'] }] })
+    if (pick.canceled || !pick.filePath) return {}
+    await fs.promises.writeFile(pick.filePath, data)
+    lastFolder = path.dirname(pick.filePath)
+    return { path: pick.filePath }
+  } catch (err) { return { error: "Couldn't save the PDF: " + err.message } }
+})
+// Real printers only, not "Microsoft Print to PDF" and the like.
+ipcMain.handle('report:printers', async () => (await win.webContents.getPrintersAsync()).map((p) => p.displayName || p.name).filter((n) => !/pdf|xps|onenote|fax/i.test(n)))
 
 // ── Starting with Windows ── asked for from Settings ──
 ipcMain.handle('startup:get', () => app.getLoginItemSettings().openAtLogin)

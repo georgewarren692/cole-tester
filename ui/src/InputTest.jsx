@@ -1,5 +1,6 @@
 // The common layout for the hands-on tests: the animated picture on the left, a ring that fills as each part is
 // tried, chips that pop as they tick off, then the verdict and Save. A part is "tested" once it has been used.
+import { picked } from './Ask.jsx'
 import { useState } from 'react'
 import SaveBar from './SaveBar.jsx'
 import { verdict } from './api.js'
@@ -51,9 +52,9 @@ export default function InputTest({ kind, name, parts, seen, extra = [], picture
         <p className="muted small">Suggested</p>
         <h2>{v.title}</h2>
         <div className="actions">
-          <button className={'btn' + (answer?.mark === 'pass' ? ' main' : '')} onClick={() => setAnswer({ label: 'Staff check', value: 'Everything works', mark: 'pass' })}>Everything works</button>
-          <button className={'btn' + (answer?.mark === 'check' ? ' main' : '')} onClick={() => setAnswer({ label: 'Staff check', value: 'Works, with a small fault', mark: 'check' })}>Small fault</button>
-          <button className={'btn' + (answer?.mark === 'fail' ? ' main' : '')} onClick={() => setAnswer({ label: 'Staff check', value: 'Something is broken', mark: 'fail' })}>Something's broken</button>
+          <button className={picked(answer?.mark === 'pass', 'pass')} onClick={() => setAnswer({ label: 'Staff check', value: 'Everything works', mark: 'pass' })}>Everything works</button>
+          <button className={picked(answer?.mark === 'check', 'check')} onClick={() => setAnswer({ label: 'Staff check', value: 'Works, with a small fault', mark: 'check' })}>Small fault</button>
+          <button className={picked(answer?.mark === 'fail', 'fail')} onClick={() => setAnswer({ label: 'Staff check', value: 'Something is broken', mark: 'fail' })}>Something's broken</button>
         </div>
       </section>
       {(answer || done === parts.length) && <SaveBar kind={kind} name={name} rows={rows} />}

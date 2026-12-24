@@ -42,3 +42,6 @@ export function verdict(rows) {
   if (rows.some((r) => r.mark === 'check')) return { tone: 'check', title: 'Sell with a note', why: rows.filter((r) => r.mark === 'check').map((r) => r.label + ': ' + r.value) }
   return { tone: 'pass', title: 'Sell', why: ['Nothing wrong found in these checks'] }
 }
+
+// The problems in a set of readings, worst first: the tinted list at the bottom of a report.
+export const faultsOf = (rows) => ['fail', 'check'].flatMap((m) => (rows || []).filter((r) => r.mark === m))

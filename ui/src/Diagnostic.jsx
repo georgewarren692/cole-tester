@@ -145,7 +145,7 @@ export default function Diagnostic({ d: raw, extra = [], children }) {
           <section className={'card verdict ' + (done ? v.tone : 'pending')} aria-live="polite">
             <p className="muted small">Suggested</p>
             <h2>{done ? v.title : 'Waiting for the checks'}</h2>
-            {done && <ul>{v.why.slice(0, 3).map((w) => <li key={w}>{w}</li>)}</ul>}
+            {done && <ul>{v.why.slice(0, 6).map((w) => <li key={w}>{w}</li>)}</ul>}
             {done && d.kind === 'phone' && <p className="muted small">Stolen, blacklisted or on finance isn't checked. Run your usual check.</p>}
           </section>
         </div>

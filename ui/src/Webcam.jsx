@@ -1,5 +1,6 @@
 // Webcams and USB microphones: the picture, its sharpness and resolution, and the microphone level.
 import { useEffect, useRef, useState } from 'react'
+import Ask, { lineOf } from './Ask.jsx'
 import SaveBar from './SaveBar.jsx'
 
 export default function Webcam() {
@@ -44,19 +45,12 @@ export default function Webcam() {
   }, [cam, mic])
 
   const camName = cams.find((c) => c.deviceId === cam)?.label || 'Webcam'
-  const ask = (id, label, opts) => (
-    <div className="ask">
-      <span>{label}</span>
-      <div className="actions">{opts.map(([text, mark, value]) => (
-        <button key={text} className={'btn' + (answers[id]?.value === value ? ' main' : '')} onClick={() => setAnswers((a) => ({ ...a, [id]: { label, value, mark } }))}>{text}</button>
-      ))}</div>
-    </div>
-  )
+  const ask = (id, label, opts) => <Ask label={label} options={opts} row={answers[id]} onPick={(r) => setAnswers((a) => ({ ...a, [id]: r }))} />
   const rows = [
     { label: 'Webcam', value: camName },
     info && { label: 'Picture', value: info },
     { label: 'Microphone level', value: loudest > 20 ? 'Picks up sound' : 'Nothing heard yet', mark: loudest > 20 ? 'pass' : 'check' },
-    ...Object.values(answers),
+    lineOf('Picture check', answers.pic), lineOf('Microphone', answers.mic),
   ].filter(Boolean)
 
   return (
@@ -79,7 +73,7 @@ export default function Webcam() {
         {ask('pic', 'Picture', [['Sharp and clear', 'pass', 'Sharp and clear'], ['Blurry, spots or lines', 'check', 'Blurry, spots or lines'], ['No picture', 'fail', 'No picture']])}
         {ask('mic', 'Microphone', [['Works', 'pass', 'Works'], ['Not working', 'fail', 'Not working'], ['Hasn\'t got one', '', 'Not fitted']])}
       </section>
-      {Object.keys(answers).length > 0 && <SaveBar kind="webcam" name={camName} rows={rows} />}
+      {(answers.pic || answers.mic) && <SaveBar kind="webcam" name={camName} rows={rows} />}
     </div>
   )
 }

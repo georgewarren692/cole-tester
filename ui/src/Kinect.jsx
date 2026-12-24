@@ -1,5 +1,6 @@
 // Kinect (Xbox 360 and Xbox One). Windows says which parts it sees and whether each works; the colour camera and
 // microphones are tested live; the depth projector is checked by eye through a phone camera, which sees infrared.
+import { picked } from './Ask.jsx'
 import { useEffect, useRef, useState } from 'react'
 import InputTest, { Waiting } from './InputTest.jsx'
 import Icon from './Icon.jsx'
@@ -101,8 +102,8 @@ function KinectTest({ k }) {
         <div className="ask">
           <span>Do you see a glow or a pattern of red dots?</span>
           <div className="actions">
-            <button className={'btn' + (ir === 'pass' ? ' main' : '')} onClick={() => setIr('pass')}>Yes</button>
-            <button className={'btn' + (ir === 'fail' ? ' main' : '')} onClick={() => setIr('fail')}>No</button>
+            <button className={picked(ir === 'pass', 'pass')} onClick={() => setIr('pass')}>Yes</button>
+            <button className={picked(ir === 'fail', 'fail')} onClick={() => setIr('fail')}>No</button>
           </div>
         </div>
       </section>

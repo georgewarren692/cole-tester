@@ -223,8 +223,11 @@ func phoneHandler() http.Handler {
 			http.Error(w, "not understood", http.StatusBadRequest)
 			return
 		}
-		clip := func(v string, n int) string { v = strings.TrimSpace(v); return v[:min(len(v), n)] }
-		c.Label, c.Value, c.ID = clip(c.Label, 60), clip(c.Value, 200), clip(c.ID, 40)
+		clip := func(v string, n int) string {
+			v = strings.TrimSpace(v)
+			return strings.ToValidUTF8(v[:min(len(v), n)], "")
+		}
+		c.Label, c.Value, c.ID = clip(c.Label, 60), clip(c.Value, 400), clip(c.ID, 40)
 		if c.Mark != "pass" && c.Mark != "check" && c.Mark != "fail" {
 			c.Mark = ""
 		}

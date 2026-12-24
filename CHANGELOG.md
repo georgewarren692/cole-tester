@@ -6,6 +6,17 @@ GitHub tags it, makes a Release from its entry here, builds the Windows installe
 
 Version numbers: **fix or small tweak** 1.2.0 → 1.2.1 · **new feature** 1.2.x → 1.3.0 · **big overhaul** 1.x → 2.0.0.
 
+## v1.6.0 · 24 Dec 2026
+- New: stress test for the processor, graphics card and memory, together or one at a time, from 30 seconds to 10 minutes. It checks for errors, crashes and slowing down.
+- New: click a dead key on the keyboard picture, or press Not working under scroll or a click, and it goes in the report.
+- New: a note box on every answer, and a tinted "Faults and notes" list at the bottom of every report.
+- New: Save as PDF, for a computer with no printer. Also in History.
+- New: the phone tests ask about each button separately, and take notes.
+- Fixed: the notes box couldn't be typed in on the computer test. The keyboard test was taking every key.
+- Fixed: the fan test never loaded the processor, so the fan had no reason to spin.
+- Fixed: the screen colour test now fills the whole screen on computers and Android. On iPhones it plays as a full-screen video.
+- Fixed: answers changed after saving now get into the report. Picked answers are green, amber or red in every test.
+
 ## v1.5.1 · 22 Dec 2026
 - Fixed: the Works / Not working answer buttons on the computer test now light up when you pick one. They were recording the answer but not showing which was chosen.
 
