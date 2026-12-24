@@ -6,6 +6,9 @@ GitHub tags it, makes a Release from its entry here, builds the Windows installe
 
 Version numbers: **fix or small tweak** 1.2.0 → 1.2.1 · **new feature** 1.2.x → 1.3.0 · **big overhaul** 1.x → 2.0.0.
 
+## v1.6.3 · 24 Dec 2026
+- The phone loudspeaker test plays a short tune instead of a rising high note, which some people couldn't hear. It should also play on an iPhone that's switched to silent.
+
 ## v1.6.2 · 24 Dec 2026
 - Fixed: PDF reports had a grey border round the page, which wasted ink.
 
