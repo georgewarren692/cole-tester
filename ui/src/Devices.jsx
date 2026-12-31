@@ -47,9 +47,10 @@ export default function Devices({ test, state }) {
               <p>{state?.apple ? <>Unlock it, plug it in and tap <b>Trust</b>, then type its passcode.</> : <>This computer needs Apple's free <b>Apple Devices</b> app. Get it from the Microsoft Store and open it once.</>}</p>
             </div>
             <div>
-              <h3>Android</h3>
+              <h3>Android or Fire tablet</h3>
               {state?.android === 'ready' ? (
-                <p>In Settings, About phone, tap Build number 7 times. Then in Developer options turn on <b>USB debugging</b>, plug it in and tap <b>Allow</b>. Turn it off again afterwards.</p>
+                <p>In Settings, About phone, tap Build number 7 times. Then in Developer options turn on <b>USB debugging</b>, plug it in and tap <b>Allow</b>. Turn it off again afterwards.<br />
+                  <b>Fire tablet:</b> it's Settings, Device Options, About Fire Tablet, and tap the Serial Number 7 times. If nothing shows here, this computer needs Amazon's Kindle Fire driver, from developer.amazon.com.</p>
               ) : state?.android === 'getting' ? (
                 <p className="busy"><span className="spinner" />Getting Google's Android tool…</p>
               ) : (

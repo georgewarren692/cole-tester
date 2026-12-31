@@ -10,6 +10,7 @@ import Drives from './Drives.jsx'
 import Midi from './Midi.jsx'
 import Webcam from './Webcam.jsx'
 import Watch from './Watch.jsx'
+import Checklist from './Checklist.jsx'
 import History from './History.jsx'
 import Instruments from './Instruments.jsx'
 import Wii from './Wii.jsx'
@@ -18,6 +19,7 @@ import { Buzz, Move, Portals } from './Toys.jsx'
 import { StaffContext } from './Staff.jsx'
 import { UpdateBanner } from './Update.jsx'
 import { byId } from './tests.js'
+import { LISTS } from './checklists.js'
 import { get, getState, post, TESTER } from './api.js'
 
 // useEngine asks the engine what is plugged in every 1.5 seconds.
@@ -49,6 +51,7 @@ export default function App() {
   else if (test?.id === 'drives') body = <Drives />
   else if (test?.id === 'midi') body = <Midi />
   else if (test?.id === 'watches') body = <Watch />
+  else if (LISTS[test?.id]) body = <Checklist key={test.id} id={test.id} state={state} />
   else if (test?.id === 'webcam') body = <Webcam />
   else if (test?.id === 'instruments') body = <Instruments start="guitar" />
   else if (test?.id === 'mats') body = <Instruments start="mat" />

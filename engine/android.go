@@ -136,6 +136,18 @@ func adbPhones() map[string]string {
 		return out
 	}
 	text, _ := adb("devices")
+	for serial, state := range adbStates(text) {
+		// One with an address is a streaming stick being read over the network (stream.go), not something plugged in.
+		if !strings.Contains(serial, ":") {
+			out[serial] = state
+		}
+	}
+	return out
+}
+
+// adbStates reads adb's own list: serial (or address) → state.
+func adbStates(text string) map[string]string {
+	out := map[string]string{}
 	for _, line := range strings.Split(text, "\n") {
 		if f := strings.Split(strings.TrimSpace(line), "\t"); len(f) == 2 && !strings.HasPrefix(f[0], "emulator-") {
 			out[f[0]] = f[1]
@@ -182,6 +194,11 @@ func androidDevice(d Device, serial string, ask func(string) string) Device {
 			break
 		}
 	}
+	storage, ram := androidStorage(ask("df -k /data")), androidRAM(ask("cat /proc/meminfo"))
+	amazon := strings.EqualFold(maker, "Amazon")
+	if amazon && fireName(model, ram) != "" { // Amazon's tablets and sticks only give a code, such as KFTUWI
+		name = fireName(model, ram)
+	}
 	d.Name = strings.TrimSpace(name)
 	if d.Name == "" {
 		d.Name = model
@@ -193,11 +210,19 @@ func androidDevice(d Device, serial string, ask func(string) string) Device {
 	if model != "" && !strings.Contains(d.Name, model) {
 		d.add("Model number", model, "")
 	}
-	storage, ram := androidStorage(ask("df -k /data")), androidRAM(ask("cat /proc/meminfo"))
+	if model == "KFRAPWI" {
+		d.add("Which one", "Fire HD 8 Plus (2022) or Fire HD 8 (2024). They give the same code, so check the box or the back", "check")
+	}
+	if amazon && fireEnded[model] {
+		d.add("Amazon support", "Ended in May 2026. Once it's reset it can't be signed in to again", "check")
+	}
 	d.add("Storage", storage, "")
 	d.add("RAM", ram, "")
 	d.addScreen(androidScreen(ask("wm size"), ask("dumpsys display")))
 	version := "Android " + prop["ro.build.version.release"]
+	if amazon {
+		version = fireOS(prop)
+	}
 	d.add("Software", version, "")
 	d.add("Security update", prop["ro.build.version.security_patch"], "")
 	androidBattery(&d, ask("dumpsys battery"), ask("cat /sys/class/power_supply/battery/cycle_count 2>/dev/null"))
@@ -206,6 +231,8 @@ func androidDevice(d Device, serial string, ask func(string) string) Device {
 		d.add("Accounts", "Couldn't tell. Look in Settings > Accounts", "check")
 	} else if m[1] == "0" {
 		d.add("Accounts", "None signed in", "pass")
+	} else if amazon {
+		d.add("Accounts", m[1]+" still signed in. Deregister it in Settings before selling it", "check")
 	} else {
 		d.add("Accounts", m[1]+" still signed in. Remove them before resetting it, or the buyer could be locked out", "check")
 	}

@@ -1,6 +1,6 @@
 # COLE Tester
 
-Diagnostics for items coming into New & Used Trading Ltd: phones, tablets, cameras, controllers, wheels,
+Diagnostics for items coming into New & Used Trading Ltd: phones, tablets, Kindles and other e-readers, streaming sticks, smart speakers, cameras, controllers, wheels,
 keyboards, mice, headphones, laptops, drives and memory cards, MIDI keyboards, webcams, Wii Remotes and Balance
 Boards, Guitar Hero and Rock Band guitars and drums, dance mats, Kinect, PlayStation Move, toy portals (Skylanders,
 Disney Infinity, Lego Dimensions) and Buzz! buzzers. Finished tests are
@@ -29,6 +29,12 @@ its own screen, speakers, microphone and cameras, the engine opens a second, sec
 local network, with its own certificate. It serves only the phone test page, only for an unguessable code made
 moments before (30 minutes), and only accepts the answers to those tests. Windows asks to allow it through the
 firewall the first time: allow it on private networks.
+
+**E-readers** (`engine/ereader.go`): Kobos and Kindles from before 2024 show up as a drive, and one small file on it says
+what it is. Only that file is read.
+
+**Streaming sticks** (`engine/stream.go`) are read over the local network from an address staff type in: Fire Sticks with
+adb, Rokus from their own details page. Only addresses on a private network are accepted.
 
 **Drive checks** (`engine/drives.go`) only write their own test files into a drive's free space and always delete
 them afterwards. The Windows drive is never listed. **Game devices over USB and Bluetooth** (`ui/src/wii.js`, `ui/src/toys.js`) use WebHID. The app only allows the

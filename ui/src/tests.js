@@ -3,8 +3,9 @@
 export const GROUPS = ['Phones, computers and cameras', 'Controllers and gaming', 'Music, sound and video', 'Storage']
 
 export const TESTS = [
-  { id: 'phones', group: 0, name: 'Phones and tablets', tip: 'Battery, locks, screen, cameras, sound', icon: 'phone', tone: 'blue', kind: 'phone' },
+  { id: 'phones', group: 0, name: 'Phones and tablets', tip: 'iPhone, iPad, Android and Fire tablets', icon: 'phone', tone: 'blue', kind: 'phone' },
   { id: 'watches', group: 0, name: 'Apple Watches', tip: 'Battery, lock, screen, Crown, sensors', icon: 'watch', tone: 'green' },
+  { id: 'kindles', group: 0, name: 'Kindles and e-readers', tip: 'Kindle, Kobo, Nook, reMarkable and more', icon: 'book', tone: 'gold' },
   { id: 'laptops', group: 0, name: 'Laptops and PCs', tip: 'Specs, battery, drive, faults', icon: 'laptop', tone: 'gold' },
   { id: 'cameras', group: 0, name: 'Cameras', tip: 'Shutter count, lens, dead pixels, dust', icon: 'camera', tone: 'pink', kind: 'camera' },
   { id: 'keys', group: 0, name: 'Keyboards', tip: 'Every key, sticking, double typing', icon: 'keyboard', tone: 'blue', suite: true },
@@ -23,6 +24,8 @@ export const TESTS = [
   { id: 'sound', group: 2, name: 'Headphones and speakers', tip: 'Left, right, crackle, rattle', icon: 'headphones', tone: 'pink', suite: true },
   { id: 'midi', group: 2, name: 'MIDI keyboards and pads', tip: 'Every key, velocity, knobs, pedal', icon: 'piano', tone: 'gold' },
   { id: 'webcam', group: 2, name: 'Webcams', tip: 'Picture, resolution, microphone', icon: 'webcam', tone: 'green' },
+  { id: 'streams', group: 2, name: 'Streaming sticks and boxes', tip: 'Fire TV, Roku, Now TV, Chromecast, Apple TV', icon: 'stream', tone: 'blue' },
+  { id: 'speakers', group: 2, name: 'Smart speakers', tip: 'Echo, Echo Show, Google Nest, HomePod', icon: 'speaker', tone: 'pink' },
 
   { id: 'drives', group: 3, name: 'Drives and memory cards', tip: 'Health, real size, fakes, speed', icon: 'drive', tone: 'blue' },
 ]

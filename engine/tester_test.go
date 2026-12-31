@@ -13,6 +13,8 @@ import (
 	"encoding/pem"
 	"io"
 	"net"
+	"net/http"
+	"net/http/httptest"
 	"os"
 	"strings"
 	"testing"
@@ -320,6 +322,103 @@ func TestAndroid(t *testing.T) {
 	}
 	if d = androidDevice(Device{}, "X", func(string) string { return "" }); d.State != "error" {
 		t.Error("no answer should be an error")
+	}
+}
+
+// Fire tablets and streaming sticks: Amazon's codes become names, and a stick loses the lines that mean nothing on it.
+func TestAmazon(t *testing.T) {
+	give := func(model, release, more, kb string) func(string) string {
+		a := map[string]string{"getprop": "[ro.product.manufacturer]: [Amazon]\n[ro.product.model]: [" + model + "]\n[ro.build.version.release]: [" + release + "]\n" + more,
+			"cat /proc/meminfo": "MemTotal: " + kb + " kB\n", "dumpsys account": "  Accounts: 1\n    Account {name=Bob, type=com.amazon.account}\n",
+			"df -k /data": "Filesystem 1K-blocks Used Available Use% Mounted on\n/dev/x 5000000 1 1 1% /data\n", "getprop ro.serialno": "G0X123\n", "wm size": "Physical size: 1920x1080\n", "dumpsys battery": "  health: 2\n"}
+		return func(c string) string { return a[c] }
+	}
+	d := androidDevice(Device{}, "G0", give("KFTUWI", "11", "[ro.build.version.name]: [Fire OS 8.3.2.4 (PS1)]\n", "2900000"))
+	want(t, d, "Model", "|Amazon Fire HD 10 (2023)", "Model number", "|KFTUWI", "RAM", "|3 GB", "Software", "|Fire OS 8.3.2.4", "Accounts", "check|1 still signed in. Deregister it in Settings before selling it", "Amazon support", "missing", "Which one", "missing")
+	want(t, androidDevice(Device{}, "G0", give("KFONWI", "9", "", "2900000")), "Model", "|Amazon Fire HD 8 Plus (2020)", "Software", "|Fire OS 7")
+	want(t, androidDevice(Device{}, "G0", give("KFONWI", "9", "", "1900000")), "Model", "|Amazon Fire HD 8 (2020)")
+	want(t, androidDevice(Device{}, "G0", give("KFNEW", "14", "", "1900000")), "Model", "|Amazon KFNEW", "Software", "|Fire OS")
+	if v := value(androidDevice(Device{}, "G0", give("KFTT", "4.0.4", "", "900000")), "Amazon support"); !strings.HasPrefix(v, "check|Ended") {
+		t.Error("a 2012 tablet should warn: " + v)
+	}
+	if v := value(androidDevice(Device{}, "G0", give("KFRAPWI", "11", "", "2900000")), "Which one"); !strings.HasPrefix(v, "check|") {
+		t.Error("a shared code should ask which it is: " + v)
+	}
+	s, err := streamDevice(give("AFTKA", "9", "", "1900000"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	want(t, s, "Model", "|Amazon Fire TV Stick 4K Max (1st gen, 2021)", "Storage", "|8 GB", "Software", "|Fire OS 7", "Serial number", "|G0X123", "Accounts", "missing", "Resolution", "missing", "Battery health", "missing")
+	if _, err := streamDevice(func(string) string { return "" }); err == nil {
+		t.Error("no answer should be an error")
+	}
+	if got := adbStates("List of devices attached\n192.168.1.9:5555\tunauthorized\nR5C\tdevice\n"); got["192.168.1.9:5555"] != "unauthorized" || got["R5C"] != "device" {
+		t.Errorf("adb list: %v", got)
+	}
+}
+
+func TestEreader(t *testing.T) {
+	root := t.TempDir()
+	put := func(name, text string) {
+		os.MkdirAll(root+"/"+name[:strings.LastIndex(name, "/")], 0o755)
+		os.WriteFile(root+"/"+name, []byte(text), 0o644)
+	}
+	oldList, oldFolder := listDrives, driveFolder
+	defer func() { listDrives, driveFolder = oldList, oldFolder }()
+	listDrives = func() ([]driveInfo, error) {
+		return []driveInfo{{Letter: "D", Size: 4e9}, {Letter: "E", Size: 28.9e9}}, nil
+	}
+	driveFolder = func(l string) string { return root + "/" + l }
+	put("D/system/other.txt", "Kindle 9")
+	if _, err := readEreader(); err == nil {
+		t.Error("an ordinary drive was taken for an e-reader")
+	}
+	put("E/.kobo/version", "N418180000000,4.1.15,4.38.21908,4.1.15,4.1.15,00000000-0000-0000-0000-000000000388")
+	d, err := readEreader()
+	if err != nil || d.Name != "Kobo Libra 2" {
+		t.Fatalf("%v %+v", err, d)
+	}
+	want(t, d, "Storage", "|32 GB", "Software", "|Kobo software 4.38.21908", "Serial number", "|N418180000000")
+	put("E/.kobo/version", "N999,1,4.99.1,1,1,999")
+	if d, _ = readEreader(); d.Name != "Kobo" {
+		t.Error("a new Kobo should still be read: " + d.Name)
+	}
+	os.RemoveAll(root + "/E")
+	put("D/system/version.txt", "Kindle 5.10.3 (3410980082)\r\n")
+	if d, err = readEreader(); err != nil || d.Name != "Kindle" {
+		t.Fatalf("%v %+v", err, d)
+	}
+	want(t, d, "Storage", "|4 GB", "Software", "|Kindle software 5.10.3", "Model", "missing")
+}
+
+func TestRoku(t *testing.T) {
+	answer := `<?xml version="1.0"?><device-info><serial-number>YY00</serial-number><model-name>Roku 4</model-name><model-number>4400X</model-number>` +
+		`<friendly-model-name>Roku Express</friendly-model-name><network-name>Home Wi-Fi</network-name><software-version>14.1.4</software-version></device-info>`
+	s := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/query/device-info" {
+			io.WriteString(w, answer)
+		}
+	}))
+	defer s.Close()
+	d, ok := readRoku(s.URL)
+	if !ok || d.Name != "Roku Express" {
+		t.Fatalf("%v %+v", ok, d)
+	}
+	want(t, d, "Model number", "|4400X", "Software", "|Roku OS 14.1.4", "Serial number", "|YY00")
+	if j, _ := json.Marshal(d); strings.Contains(string(j), "Home Wi-Fi") {
+		t.Error("the network's name got into the result")
+	}
+	answer = "<html>a router</html>"
+	if _, ok := readRoku(s.URL); ok {
+		t.Error("something else was taken for a Roku")
+	}
+	for _, bad := range []string{"", "8.8.8.8", "127.0.0.1", "192.168.1.5:80", "example.com", "http://192.168.1.5"} {
+		if _, err := localAddress(bad); err == nil {
+			t.Error("should be refused: " + bad)
+		}
+	}
+	if a, err := localAddress(" 192.168.1.50 "); err != nil || a != "192.168.1.50" {
+		t.Error(a, err)
 	}
 }
 

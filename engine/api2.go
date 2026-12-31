@@ -172,6 +172,12 @@ func addAPI(m *http.ServeMux, post func(string, func(*http.Request) (any, error)
 		}
 		return list, nil
 	})
+	post("/api/ereader", func(*http.Request) (any, error) { return readEreader() })
+	post("/api/stream", func(r *http.Request) (any, error) {
+		var in struct{ Address string }
+		json.NewDecoder(io.LimitReader(r.Body, 1024)).Decode(&in)
+		return readStream(in.Address)
+	})
 	addPS3API(m, post, get)
 
 	get("/api/settings", func(*http.Request) any { return loadSettings() })

@@ -6,6 +6,12 @@ GitHub tags it, makes a Release from its entry here, builds the Windows installe
 
 Version numbers: **fix or small tweak** 1.2.0 → 1.2.1 · **new feature** 1.2.x → 1.3.0 · **big overhaul** 1.x → 2.0.0.
 
+## v1.9.0 · 31 Dec 2026
+- New: Fire tablets show their proper name, such as Fire HD 10 (2023), and their Fire OS version.
+- New: Kindles and e-readers, including Kobo, Nook, Sony, PocketBook, Onyx Boox and reMarkable. Kobos and older Kindles fill in their own details when plugged in. Pick the model and go through its checks: account, screen, light, page buttons, battery and more. Kindles and Kindle Fire tablets from 2012 or earlier show a warning, because Amazon has stopped supporting them and one that's reset can't be used again.
+- New: streaming sticks and boxes: Fire TV, Roku, Now TV, Chromecast and Apple TV, including the remote. Older Fire Sticks and Rokus can fill in their own details over the shop Wi-Fi.
+- New: smart speakers: Echo, Echo Show, Google Nest and HomePod.
+
 ## v1.8.0 · 24 Dec 2026
 - New: Apple Watches are read through the iPhone they're paired with: model, size, chip, storage, watchOS, battery health and cycles, Find My lock, serial number and IMEI. Some watches may give less; the rest is typed in.
 - New: PS3 controllers work without extra software. Press Set it up once for each USB socket. Drift is measured from the raw sticks, with no dead zone hiding it.
